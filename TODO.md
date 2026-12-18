@@ -55,5 +55,15 @@ Source files: `../card_scanner_v8_0.html` (main) and `../image_sorter_v1_16_3.ht
 ### Zoho web form push (asked 2026-12-18, plan only)
 - [ ] **Push leads to Zoho through a web form** of a custom module, in the background when online, optional. Full plan: `docs/plan-zoho-webform.md`. Do not build until asked.
 
+### Settings and demo (asked 2026-12-18)
+- [x] **Settings always open:** no folding; settings moved to the section they belong in and reordered (Organisation, Scanning, Lead form, Voice, AI models, IDs and phone, Notifications, Look, Backup and data), with jump chips and search.
+- [x] **Exit demo always visible:** an amber "Demo mode" bar with an Exit demo button on every screen, also during the tour.
+
+### Home quote card and sharing as image (asked 2026-12-18)
+- [ ] **Moving quote card:** the "thought for today" card on Home slides up to the next quote every few seconds with a gentle up/down movement; swipe or tap to go to the next one, hold to pause.
+- [ ] **Big quote library, offline:** 1,000–2,000 quotes in categories: Business, Sales, Motivation, Leadership, Professional growth, Work and productivity, Life, Health and wellbeing, Success, Teamwork, Customer service, Learning. Pick categories in Settings › Look and feel; no repeat until all are shown.
+  - Sources: public-domain authors (e.g. Franklin, Seneca, Aurelius, Emerson, Lincoln) and short original lines, each with its author; no copyrighted collections. Check attributions (many famous quotes are misattributed); unknown ones say "Unknown".
+- [ ] **Share as PNG:** a share button on the quote card, each Home number tile, the status bar and every Reports chart/metric. It makes a PNG of that card in the same look (theme, colours, numbers) and opens the phone's share sheet (or downloads on desktop). Offline, drawn on the phone (no upload).
+
 ### On hold (do nothing until asked)
 - `../card_scanner_v8_0.html` and `../image_sorter_v1_16_3.html`: keep as they are; read them only when the merge item above starts.

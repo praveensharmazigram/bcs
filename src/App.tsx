@@ -121,13 +121,21 @@ function Shell({ screen, a, view, toReview, scan, setScan }: { screen: string; a
           <span className="appbar-sample">
             <span className="mono">{inDemoMode() ? 'demo · sample data' : 'sample data'}</span>
             <button className="link" onClick={startTour}>Tour</button>
-            {inDemoMode() && <button className="link" onClick={() => void exitDemo()}>Exit</button>}
+            {/* v0.14: {inDemoMode() && <button className="link" onClick={() => void exitDemo()}>Exit</button>} */}
           </span>
         )}
         <span className="grow" />
         <OnlinePill />
         <ThemeButton />
       </header>
+      {/* v0.15: a bar that stays on every screen (also during the tour) while the demo runs, so nobody forgets to leave it */}
+      {inDemoMode() && (
+        <div className="demo-exit" role="status">
+          <Icon name="bolt" size={16} />
+          <span className="grow"><b>Demo mode</b> · sample data. Your own leads are safe and come back when you exit.</span>
+          <button className="btn sm" onClick={() => void exitDemo()}>Exit demo</button>
+        </div>
+      )}
       {/* v0.11 base: <main className="content" key={screen + '/' + (a ?? '')}>{view}</main> */}
       <main className="content" key={screen + '/' + (a ?? '')}>
         <Suspense fallback={<div className="screen"><p className="muted mono">&gt; loading_</p></div>}>{view}</Suspense>
