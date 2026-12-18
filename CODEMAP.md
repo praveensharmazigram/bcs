@@ -22,6 +22,8 @@ Business Card Scanner (BCS) · © 2026 Praveen Sharma. All rights reserved.
 | File | What it does |
 |---|---|
 | `services/scanQueue.ts` | Background queue: photo → turn upright → crop to card → OCR → parse → Review draft |
+| `services/autoLead.ts` | v0.15: read scans become leads by themselves; unreadable / duplicate ones wait in Review with a reason |
+| `ui/components/Combo.tsx` | v0.15: searchable dropdown and 2–4 value tap buttons (QuickPick) |
 | `services/ocr.ts` | PaddleOCR (PP-OCRv5 mobile) in a worker |
 | `services/localAi.ts`, `workers/ai.worker.ts` | Smart scan (handwriting) and summaries on the phone |
 | `services/speech.ts`, `workers/whisper.worker.ts`, `services/transcribeQueue.ts` | Voice notes to text (Whisper) |

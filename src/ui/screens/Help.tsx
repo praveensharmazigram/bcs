@@ -53,10 +53,14 @@ const SECTIONS: Sec[] = [
     // v0.13: 'Settings: themes, Bit and his voice, quotes and emoji, custom fields, dropdown values, lead ID format, required fields and AI models.'] },
     // v0.14: 'Theme: tap the theme button at the top right of any screen to pick Neon Grid, Dark, Light or Phone setting. It is also in the Menu and Settings.',
     'Theme: tap the theme button at the top right of any screen to pick Cipher, Dark, Light or Phone setting. Cipher has falling code and soft sounds (off until you tap the speaker). It is also in Setup and Settings.',
-    'Settings: themes, Bit and his voice, quotes and emoji, custom fields, dropdown values, lead ID format, required fields and AI models.'] },
-  { id: 'bit', icon: 'bolt', title: 'Bit, the buddy bot', body: [
-    'Bit floats above the tab bar. A dot means he has something to tell you about this screen. Tap him for tips, a quote or help.',
-    'Bit can speak with your phone\'s own voice. Tap the speaker in his panel, or use Settings > Look, to mute him or hide him.'] },
+    // v0.15a: 'Settings: themes, Bit and his voice, quotes and emoji, custom fields, dropdown values, lead ID format, required fields and AI models.'] },
+    'Settings: themes, Nova and its voice, quotes and emoji, custom fields, dropdown values, lead ID format, required fields and AI models.'] },
+  // v0.15a: { id: 'bit', icon: 'bolt', title: 'Bit, the buddy bot', body: [
+  { id: 'bit', icon: 'bolt', title: 'Nova, the buddy bot', body: [
+    // v0.15a: 'Bit floats above the tab bar. A dot means he has something to tell you about this screen. Tap him for tips, a quote or help.',
+    'Nova floats above the tab bar. A dot means it has something to tell you about this screen. Tap it for tips, a quote or help.',
+    // v0.15a: 'Bit can speak with your phone\'s own voice. Tap the speaker in his panel, or use Settings > Look, to mute him or hide him.'] },
+    'Nova can speak with your phone\'s own voice. Tap the speaker in its panel, or use Settings > Look, to mute or hide it.'] },
   // v0.14: data, backups, install, reports, notifications, learning, online and offline
   { id: 'data', icon: 'layers', title: 'Where your data and photos are stored', body: [
     'Everything you capture is saved inside this browser on this phone, in its own app storage (IndexedDB): leads, card photos, notes, voice recordings, transcripts, scans waiting in Review, your profile and settings.',
@@ -119,7 +123,8 @@ export default function Help({ section }: { section?: string }) {
           <b>Guided demo</b>
           <p className="muted small">
             {onSampleData()
-              ? 'You are on sample data. Bit walks you through every screen in about two minutes.'
+              // v0.15a: ? 'You are on sample data. Bit walks you through every screen in about two minutes.'
+              ? 'You are on sample data. Nova walks you through every screen in about two minutes.'
               : 'Try the whole app on sample data. Your own leads stay safe and untouched, and you can exit any time.'}
           </p>
         </div>
@@ -140,7 +145,8 @@ export default function Help({ section }: { section?: string }) {
             {(open === s.id || !!ql) && <div className="help-b">{s.body.map((p, i) => <p key={i}>{p}</p>)}</div>}
           </section>
         ))}
-        {!shown.length && <p className="muted">Nothing matches "{q}". Try another word, or ask Bit.</p>}
+        {/* v0.15a: {!shown.length && <p className="muted">Nothing matches "{q}". Try another word, or ask Bit.</p>} */}
+        {!shown.length && <p className="muted">Nothing matches "{q}". Try another word, or ask Nova.</p>}
       </div>
       {/* v0.14 */}
       <p className="muted small mono center">Business Card Scanner (BCS) v{APP_VERSION} · {APP_COPYRIGHT}. All rights reserved.</p>

@@ -53,3 +53,9 @@ export function skippedItems(f: FollowUp | undefined, voices: number): FollowIte
 }
 
 export const FOLLOW_LABELS: Record<string, string> = { note: 'a note', voice: 'a voice note', quality: 'lead quality', type: 'opportunity type' };
+
+/** v0.15: scans whose quick step is open right now. They are not turned into leads until it closes, so every
+ *  answer, typed or recorded, lands in the draft first and goes into the lead with it. */
+const openSteps = new Set<string>();
+export function followOpen(draftId: string, open: boolean) { if (open) openSteps.add(draftId); else openSteps.delete(draftId); }
+export function isFollowOpen(d: Draft): boolean { return openSteps.has(d.id) || (!!d.parentId && openSteps.has(d.parentId)); }

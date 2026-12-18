@@ -22,6 +22,7 @@ describe('Lead Source rules', () => {
   it('applies on save and in the Zoho file', async () => {
     const d = new LeadDB('rules-1');
     await ensureSetup(d);
+    await saveSettings({ sourceRules: [] }, d); // v0.15: the Card Scanner table is now there from the start; clear it to test "no rules"
     const old = await saveLead({ ...emptyLead(), fullName: 'Asha Rao', company: 'Old Co', source: 'Book A Demo' }, {}, d);
     if (old.status !== 'saved') throw new Error();
     expect(old.lead.status).toBeFalsy(); // no rules yet

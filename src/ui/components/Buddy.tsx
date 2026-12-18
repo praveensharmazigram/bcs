@@ -77,14 +77,17 @@ function InlineBuddy({ id, msg, mood = 'happy', compact }: { id: string; msg: st
   const text = tip === null ? msg : TIPS[tip % TIPS.length];
   return (
     <div className={'buddy' + (compact ? ' compact' : '')} key={pop}>
-      <button className="buddy-face" onClick={() => setTip((t) => (t === null ? Math.floor(Math.random() * TIPS.length) : t + 1))} aria-label="Bit, the buddy bot: tap for a tip">
+      {/* v0.15a: <button className="buddy-face" onClick={() => setTip((t) => (t === null ? Math.floor(Math.random() * TIPS.length) : t + 1))} aria-label="Bit, the buddy bot: tap for a tip"> */}
+      <button className="buddy-face" onClick={() => setTip((t) => (t === null ? Math.floor(Math.random() * TIPS.length) : t + 1))} aria-label="Nova, the buddy bot: tap for a tip">
         <Face mood={tip === null ? mood : 'think'} />
       </button>
       <div className="buddy-say" role="status">
         {/* v0.14: <span className="buddy-name">bit@bcs:~$</span> {text} */}
-        <span className="buddy-name"><span className="neon-only">bit@bcs:~$</span><span className="plain-only">Bit</span></span> {text}
+        {/* v0.15a: <span className="buddy-name"><span className="neon-only">bit@bcs:~$</span><span className="plain-only">Bit</span></span> {text} */}
+        <span className="buddy-name"><span className="neon-only">nova@bcs:~$</span><span className="plain-only">Nova</span></span> {text}
       </div>
-      <button className="buddy-x" aria-label="Hide Bit here" onClick={() => { hidden.add(id); force((n) => n + 1); }}>×</button>
+      {/* v0.15a: <button className="buddy-x" aria-label="Hide Bit here" onClick={() => { hidden.add(id); force((n) => n + 1); }}>×</button> */}
+      <button className="buddy-x" aria-label="Hide Nova here" onClick={() => { hidden.add(id); force((n) => n + 1); }}>×</button>
     </div>
   );
 }

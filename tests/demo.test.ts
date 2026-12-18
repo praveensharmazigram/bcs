@@ -36,10 +36,18 @@ describe('preview sample data', () => {
       if ((await db.drafts.where('status').anyOf('queued', 'processing').count()) === 0 && (await db.voice.where('status').equals('done').count()) === 3) break;
       await new Promise((r) => setTimeout(r, 200));
     }
+    // v0.15a: const drafts = await db.drafts.toArray();
+    // v0.15a: const names = drafts.map((d) => d.fields?.fullName).filter(Boolean).sort();
+    // v0.15a: expect(names).toEqual(['Ananya Iyer', 'Arjun Reddy', 'James Carter', 'Neha Gupta', 'Sneha Kulkarni']);
+    // v0.15a: expect(drafts.every((d) => d.status === 'ready')).toBe(true);
+    // v0.15: read sample scans become leads by themselves; the rest wait in Review with a reason
+    const { autoSaveReady } = await import('../src/services/autoLead');
+    await autoSaveReady();
     const drafts = await db.drafts.toArray();
-    const names = drafts.map((d) => d.fields?.fullName).filter(Boolean).sort();
-    expect(names).toEqual(['Ananya Iyer', 'Arjun Reddy', 'James Carter', 'Neha Gupta', 'Sneha Kulkarni']);
-    expect(drafts.every((d) => d.status === 'ready')).toBe(true);
+    expect(drafts.every((d) => d.status === 'ready' && !!d.hold)).toBe(true);
+    const leadNames = (await db.leads.toArray()).map((l) => l.fullName);
+    const names = [...drafts.map((d) => d.fields?.fullName), ...leadNames].filter((n): n is string => !!n);
+    for (const n of ['Ananya Iyer', 'Arjun Reddy', 'James Carter', 'Neha Gupta', 'Sneha Kulkarni']) expect(names).toContain(n);
     expect(await db.voice.where('status').equals('done').count()).toBe(3);
   }, 30000);
 });

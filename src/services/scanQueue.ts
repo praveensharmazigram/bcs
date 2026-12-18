@@ -70,6 +70,8 @@ export async function runQueue() {
   } finally {
     running = false;
   }
+  // v0.15: read cards become leads by themselves
+  void import('./autoLead').then((m) => m.autoSaveReady()).then((n) => { if (n) notify(); }).catch(() => undefined);
 }
 
 async function setStep(id: string, progress: string) {

@@ -91,3 +91,26 @@ export function sharpness(g: Float32Array, w: number, h: number): number {
   const m = sum / n;
   return sum2 / n - m * m;
 }
+
+/**
+ * v0.15: quick check of a card photo before it is read: blurry, too dark, or washed out by glare.
+ * Same sharpness measure as the auto-capture, on a 320x200 frame (fine enough to see blurred text;
+ * measured: sharp card text ~4000, slightly soft ~500, unreadable ~50 and below).
+ */
+export async function photoProblems(blob: Blob): Promise<string[]> {
+  try {
+    const bmp = await createImageBitmap(blob);
+    const W = 320, H = 200;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = grayFrame(bmp, W, H, c.getContext('2d', { willReadFrequently: true })!);
+    bmp.close?.();
+    let sum = 0, hot = 0;
+    for (const v of g) { sum += v; if (v >= 253) hot++; } // hot = blown out, not just a white card
+    const mean = sum / g.length;
+    const out: string[] = [];
+    if (sharpness(g, W, H) < 120) out.push('The photo looks blurry. Hold the phone steady, a little farther away.');
+    if (mean < 55) out.push('The photo is too dark. Use more light or the torch.');
+    else if (hot / g.length > 0.6) out.push('Glare or too bright. Tilt the card away from the light.');
+    return out;
+  } catch { return []; }
+}

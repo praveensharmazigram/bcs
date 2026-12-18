@@ -170,3 +170,28 @@ export function tidyAddress(a: Address | undefined): { address: Address | undefi
   if (v) notes.push(v);
   return { address: out, notes };
 }
+
+/** v0.15: country names for the Country dropdown, as Card Scanner spells them */
+export function countryNames(): string[] {
+  return Object.values(GEO).map((g) => g.display).sort((a, b) => a.localeCompare(b));
+}
+
+/** v0.15: the states of a country for the State dropdown (a two-letter code such as "IN" works too) */
+export function statesOf(country?: string): string[] {
+  let hit = geoEntryFor(country);
+  if (!hit && country && /^[A-Za-z]{2}$/.test(country.trim())) {
+    try { hit = geoEntryFor(new Intl.DisplayNames(['en'], { type: 'region' }).of(country.trim().toUpperCase())); } catch { /* old browser */ }
+  }
+  return hit ? Object.values(hit.entry.states).sort((a, b) => a.localeCompare(b)) : [];
+}
+
+/** v0.15: the country's name as the dropdown shows it ("IN" -> "India"); unknown values are kept as they are */
+export function countryDisplay(country?: string): string {
+  if (!country) return '';
+  const hit = geoEntryFor(country);
+  if (hit) return hit.entry.display;
+  if (/^[A-Za-z]{2}$/.test(country.trim())) {
+    try { const n = new Intl.DisplayNames(['en'], { type: 'region' }).of(country.trim().toUpperCase()); const h = geoEntryFor(n); if (h) return h.entry.display; } catch { /* old browser */ }
+  }
+  return country;
+}

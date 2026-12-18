@@ -56,6 +56,23 @@ export default function BitFab() {
   const [pos, setPos] = useState<Pos>(startPos);
   const drag = useRef<{ dx: number; dy: number; sx: number; sy: number; moved: boolean } | null>(null);
 
+  // v0.15: while you scroll, type or tap around, Bit shrinks and waits in his corner (top right) so he never
+  // covers what you are doing; a moment after you stop (and no box is being typed in) he goes back to his spot
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let t = 0;
+    const typing = () => { const a = document.activeElement; return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || (a as HTMLElement).isContentEditable); };
+    const calm = () => { window.clearTimeout(t); t = window.setTimeout(() => { if (typing()) calm(); else setBusy(false); }, 2500); };
+    const act = (e: Event) => {
+      if ((e.target as Element | null)?.closest?.('.bit-fab, .bit-panel, .bit-peek')) return;
+      setBusy(true); setPeek(false); calm();
+    };
+    const evs = ['scroll', 'keydown', 'focusin', 'pointerdown', 'wheel', 'touchmove'];
+    evs.forEach((n) => window.addEventListener(n, act, { capture: true, passive: true }));
+    return () => { window.clearTimeout(t); evs.forEach((n) => window.removeEventListener(n, act, { capture: true })); };
+  }, []);
+  const home = clamp({ x: window.innerWidth - SIZE - 14, y: 112 });
+
   // keep Bit on screen when the phone turns or the window changes size
   useEffect(() => {
     const fit = () => setPos((p) => clamp(p));
@@ -120,20 +137,24 @@ export default function BitFab() {
         </button>
       )}
       {/* v0.14: <button className={'bit-fab' + (fresh ? ' fresh' : '') + (open ? ' open' : '')} aria-label="Bit, the buddy bot: open tips" onClick={() => setOpen((o) => !o)}> */}
-      <button className={'bit-fab' + (fresh ? ' fresh' : '') + (open ? ' open' : '')} aria-label="Bit, the buddy bot: tap for tips, drag to move"
-        style={{ left: pos.x, top: pos.y }} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { drag.current = null; }}
+      {/* v0.15a: <button className={'bit-fab' + (fresh ? ' fresh' : '') + (open ? ' open' : '')} aria-label="Bit, the buddy bot: tap for tips, drag to move" */}
+      <button className={'bit-fab' + (fresh ? ' fresh' : '') + (open ? ' open' : '')} aria-label="Nova, the buddy bot: tap for tips, drag to move"
+        style={busy && !open && !drag.current ? { left: home.x, top: home.y } : { left: pos.x, top: pos.y }} data-busy={busy && !open ? '' : undefined} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { drag.current = null; }}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen((o) => !o); } }}>
         <Face mood={open ? 'happy' : msg?.mood ?? 'happy'} />
         {fresh && <span className="bit-dot" />}
       </button>
+      {/* v0.15a: <div className="bit-panel" role="dialog" aria-label="Bit, the buddy bot" style={beside(pos, 10)}> */}
       {open && (
-        <div className="bit-panel" role="dialog" aria-label="Bit, the buddy bot" style={beside(pos, 10)}>
+        <div className="bit-panel" role="dialog" aria-label="Nova, the buddy bot" style={beside(pos, 10)}>
           <div className="bit-head">
             {/* v0.14: <span className="mono">bit@bcs:~$ <span className="bit-on">● offline helper</span></span> */}
             {/* v0.15: the terminal-style name only in Neon Grid; Light and Dark just say Bit */}
-            <span className="mono bit-title"><span className="neon-only">bit@bcs:~$ </span><span className="plain-only">Bit </span><span className="bit-on">● offline helper</span></span>
+            {/* v0.15a: <span className="mono bit-title"><span className="neon-only">bit@bcs:~$ </span><span className="plain-only">Bit </span><span className="bit-on">● offline helper</span></span> */}
+            <span className="mono bit-title"><span className="neon-only">nova@bcs:~$ </span><span className="plain-only">Nova </span><span className="bit-on">● offline helper</span></span>
+            {/* v0.15a: <button className="bs-x" aria-label={look.voice ? 'Mute Bit' : 'Let Bit speak'} title={look.voice ? 'Mute Bit' : 'Let Bit speak'} */}
             {canSpeak() && (
-              <button className="bs-x" aria-label={look.voice ? 'Mute Bit' : 'Let Bit speak'} title={look.voice ? 'Mute Bit' : 'Let Bit speak'}
+              <button className="bs-x" aria-label={look.voice ? 'Mute Nova' : 'Let Nova speak'} title={look.voice ? 'Mute Nova' : 'Let Nova speak'}
                 onClick={() => { if (look.voice) hush(); setLook({ voice: !look.voice }); }}>{look.voice ? '🔊' : '🔇'}</button>
             )}
             <button className="bs-x" aria-label="Close" onClick={() => setOpen(false)}>×</button>
@@ -151,7 +172,8 @@ export default function BitFab() {
             <button className="chip" onClick={() => { setOpen(false); openThemePicker(); }}>Change the look 🎨</button>
             <button className="chip" onClick={() => { setOpen(false); go('help'); }}>Help guide</button>
             <button className="chip" onClick={() => { setOpen(false); go('more'); }}>Open menu</button>
-            <button className="chip" onClick={() => { setOpen(false); setLook({ buddy: false }); }}>Hide Bit</button>
+            {/* v0.15a: <button className="chip" onClick={() => { setOpen(false); setLook({ buddy: false }); }}>Hide Bit</button> */}
+            <button className="chip" onClick={() => { setOpen(false); setLook({ buddy: false }); }}>Hide Nova</button>
           </div>
         </div>
       )}

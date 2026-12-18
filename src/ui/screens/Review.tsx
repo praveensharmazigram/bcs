@@ -25,7 +25,9 @@ export default function Review() {
       {/* v0.10 */}
       <Buddy id="review" mood={drafts.some((d) => d.status === 'queued' || d.status === 'processing') ? 'scan' : drafts.length ? 'think' : 'party'} msg={
         drafts.some((d) => d.status === 'queued' || d.status === 'processing') ? 'Still reading some cards. The rest are ready to check.'
-          : drafts.length ? 'Open each scan, fix anything I misread, then save it as a lead.' : 'Inbox zero! Every scan is saved as a lead.'} />
+          // v0.15a: : drafts.length ? 'Open each scan, fix anything I misread, then save it as a lead.' : 'Inbox zero! Every scan is saved as a lead.'} />
+          // v0.15: read cards become leads by themselves; only the ones that need you wait here
+          : drafts.length ? 'These scans need you: open each one, check it, then save it as a lead.' : 'Inbox zero! Every card I could read is already saved as a lead.'} />
       {!ocrReady && (
         <div className="panel warn">
           The card reader is not downloaded yet, so photos are kept but not read.{' '}
@@ -33,7 +35,8 @@ export default function Review() {
         </div>
       )}
       {failed > 0 && ocrReady && <button className="btn" onClick={() => void retryFailed()}>Retry {failed} failed</button>}
-      {!drafts.length && <p className="muted">Nothing waiting. Scanned cards appear here until you save them as leads.</p>}
+      {/* v0.15a: <p className="muted">Nothing waiting. Scanned cards appear here until you save them as leads.</p> */}
+      {!drafts.length && <p className="muted">Nothing waiting. Cards that are read are saved as leads by themselves; a scan waits here only if it could not be read or matches a saved lead.</p>}
       <div className="list">
         {drafts.map((d) => {
           const f = d.fields ?? {};
@@ -52,6 +55,7 @@ export default function Review() {
                   {d.status === 'queued' && 'Waiting in queue'}
                   {d.status === 'processing' && (d.progress ?? 'Working…')}
                   {d.status === 'failed' && <span className="bad">{d.error}</span>}
+                  {d.status === 'ready' && d.hold && <span className="warn-text">{d.hold} </span>}
                   {same && <span className="warn-text"> Looks like a card already saved{same.startsWith('draft:') ? ' in another scan' : ` on ${same}`}.</span>}
                 </div>
                 {/* v0.13: what was given right after the scan, so it is clear nothing was lost */}

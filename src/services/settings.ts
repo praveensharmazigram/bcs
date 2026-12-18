@@ -2,6 +2,7 @@
 import { db, LeadDB } from '../db/schema';
 import type { Settings, Picklist } from '../db/types';
 import { randomCode } from '../utils/id';
+import { CARD_SCANNER_RULES } from './sourceRules';
 
 /** Region from the device locale, e.g. "en-IN" -> "IN". Nothing org-specific is hard-coded. */
 export function localeCountry(): string {
@@ -46,12 +47,30 @@ export function defaultSettings(): Settings {
 }
 
 /** Starter dropdown values; every list is editable in Settings. */
-export const DEFAULT_PICKLISTS: Picklist[] = [
+// v0.14: export const DEFAULT_PICKLISTS: Picklist[] = [
+// v0.14:   { key: 'leadQuality', values: ['Hot', 'Warm', 'Cold'] },
+// v0.14:   { key: 'opportunityType', values: ['New Business', 'Partnership', 'Upsell', 'Renewal', 'Vendor', 'Other'] },
+// v0.14:   { key: 'status', values: ['New', 'Contacted', 'Qualified', 'Proposal', 'Won', 'Lost'] },
+// v0.14:   { key: 'source', values: ['Event', 'Meeting', 'Referral', 'Walk-in', 'Website', 'Other'] }
+// v0.14: ];
+const OLD_PICKLISTS: Picklist[] = [
   { key: 'leadQuality', values: ['Hot', 'Warm', 'Cold'] },
   { key: 'opportunityType', values: ['New Business', 'Partnership', 'Upsell', 'Renewal', 'Vendor', 'Other'] },
   { key: 'status', values: ['New', 'Contacted', 'Qualified', 'Proposal', 'Won', 'Lost'] },
-  { key: 'source', values: ['Event', 'Meeting', 'Referral', 'Walk-in', 'Website', 'Other'] }
+  { key: 'source', values: ['Event', 'Meeting', 'Referral', 'Walk-in', 'Website', 'Other'] },
+  { key: 'opportunityType', values: ['Partnership', 'Direct Client', 'Partner Client'] } // v0.15a starter list
 ];
+/** v0.15: starter values are the CRM's own wording, as in Card Scanner (Quality, Type of Association,
+ *  Lead Status and Lead Source from the Lead Source table). Every list is still editable in Settings. */
+export const DEFAULT_PICKLISTS: Picklist[] = [
+  { key: 'leadQuality', values: ['Hot', 'Warm', 'Cool', 'Dead'] },
+  // v0.15a: { key: 'opportunityType', values: ['Partnership', 'Direct Client', 'Partner Client'] },
+  { key: 'opportunityType', values: ['Partnership', 'Direct Client'] },
+  { key: 'status', values: [...new Set(CARD_SCANNER_RULES.map((r) => r.status))] },
+  { key: 'source', values: CARD_SCANNER_RULES.map((r) => r.source) }
+];
+/** v0.15: new leads start with this source (Card Scanner's default) when it is in the Source list */
+export const DEFAULT_SOURCE = 'Event';
 
 export async function ensureSetup(d: LeadDB = db): Promise<Settings> {
   let s = await d.settings.get('settings');
@@ -60,6 +79,16 @@ export async function ensureSetup(d: LeadDB = db): Promise<Settings> {
     await d.settings.put(s);
   }
   if ((await d.picklists.count()) === 0) await d.picklists.bulkPut(DEFAULT_PICKLISTS);
+  // v0.15: lists never changed by hand move to the Card Scanner values; edited lists are left alone
+  else {
+    for (const old of OLD_PICKLISTS) {
+      const cur = await d.picklists.get(old.key);
+      const now = DEFAULT_PICKLISTS.find((p) => p.key === old.key)!;
+      if (cur && JSON.stringify(cur.values) === JSON.stringify(old.values)) await d.picklists.put({ ...cur, values: now.values });
+    }
+  }
+  // v0.15: the Lead Source table starts as Card Scanner's, until the owner changes it
+  if (s.sourceRules === undefined) { s = { ...s, sourceRules: CARD_SCANNER_RULES }; await d.settings.put(s); }
   return s;
 }
 

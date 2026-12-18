@@ -3,7 +3,8 @@ import type { Lead, CustomFieldDef, Settings } from '../db/types';
 import { companyFromDomain, domainOf } from './normalize';
 
 export const FIELD_LABELS: Record<string, string> = {
-  fullName: 'Name', company: 'Company', contact: 'Email or phone', title: 'Title', emails: 'Email', phones: 'Phone',
+  // v0.15a: title: 'Title' (shown as Title / Designation from v0.15)
+  fullName: 'Name', company: 'Company', contact: 'Email or phone', title: 'Title / Designation', emails: 'Email', phones: 'Phone',
   websites: 'Website', leadQuality: 'Lead quality', opportunityType: 'Opportunity type', status: 'Status',
   source: 'Source', eventName: 'Event', city: 'City', country: 'Country'
 };

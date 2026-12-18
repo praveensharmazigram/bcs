@@ -137,7 +137,10 @@ function Shell({ screen, a, view, toReview, scan, setScan }: { screen: string; a
       {inDemoMode() && (
         <div className="demo-exit" role="status">
           <Icon name="bolt" size={16} />
-          <span className="grow"><b>Demo mode</b> · sample data. Your own leads are safe and come back when you exit.</span>
+          {/* v0.15a: <span className="grow"><b>Demo mode</b> · sample data. Your own leads are safe and come back when you exit.</span> */}
+          {/* v0.15a: <button className="btn sm" onClick={() => void exitDemo()}>Exit demo</button> */}
+          {/* v0.15: one slim line */}
+          <span className="grow" title="Sample data. Your own leads are safe and come back when you exit."><b>Demo</b> · sample data</span>
           <button className="btn sm" onClick={() => void exitDemo()}>Exit demo</button>
         </div>
       )}

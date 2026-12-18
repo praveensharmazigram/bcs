@@ -148,6 +148,8 @@ export interface Settings {
   smartScan?: 'off' | 'auto' | 'always';
   /** v0.13: open the quick step (note, voice, quality, type) right after each scan; on unless turned off */
   askAfterScan?: boolean;
+  /** v0.15: a read card becomes a lead by itself (no Review step); unset = on */
+  autoSaveScans?: boolean;
   duplicateMode: 'block' | 'warn' | 'auto-merge';
   requiredFields: string[];
   fileNamePattern: string;
@@ -186,6 +188,8 @@ export interface Draft {
   followUp?: FollowUp;
   /** v0.13: a voice note still being recorded, saved every second so a closed or killed app keeps it */
   voicePartial?: { blob: Blob; durationSec: number };
+  /** v0.15: why this scan waits in Review instead of becoming a lead by itself (unreadable, duplicate…) */
+  hold?: string;
 }
 /** v0.13: the quick step after a scan. skipped lists what was left out, so the lead can remind about it. */
 export interface FollowUp { note?: string; quality?: string; type?: string; skipped?: FollowItem[]; doneAt?: number }

@@ -6,10 +6,11 @@ import { db } from '../../db/schema';
 import { go } from '../router';
 import { enqueueScan, addCodeDraft } from '../../services/scanQueue';
 import { readCodes } from '../../services/codes';
-import { grayFrame, meanAbsDiff, sharpness } from '../../utils/image';
+import { grayFrame, meanAbsDiff, sharpness, photoProblems } from '../../utils/image';
 import { DEMO } from '../../demo/flag';
 // v0.13: quick follow-up after each scan
 import FollowUpSheet from '../components/FollowUpSheet';
+import { followOpen } from '../../services/followUp';
 
 // v0.9: preview build only; which sample card or code the next sample shot uses
 let demoN = 0;
@@ -44,7 +45,9 @@ export default function Camera({ initialMode }: { initialMode?: string }) {
   // v0.13: the scan the quick follow-up step is open for (note, voice note, quality, type)
   const [follow, setFollow] = useState<{ id: string; batch?: boolean } | null>(null);
   const askAfter = useLiveQuery(async () => (await db.settings.get('settings'))?.askAfterScan !== false, [], true);
-  const ask = (id: string | undefined, batch?: boolean) => { if (id && askAfter) setFollow({ id, batch }); };
+  // v0.15a: const ask = (id: string | undefined, batch?: boolean) => { if (id && askAfter) setFollow({ id, batch }); };
+  // v0.15: marked open at once, so a fast reading never turns the scan into a lead before the step shows
+  const ask = (id: string | undefined, batch?: boolean) => { if (id && askAfter) { followOpen(id, true); setFollow({ id, batch }); } };
 
   // start / stop the camera
   useEffect(() => {
@@ -78,9 +81,27 @@ export default function Camera({ initialMode }: { initialMode?: string }) {
     return new Promise((res) => c.toBlob((b) => res(b), 'image/jpeg', 0.92));
   }
 
-  async function handle(blob: Blob) {
+  // v0.15: every shot is shown first with a quick check (blur, dark, glare): Use photo or Retake.
+  // A good auto-captured shot is used by itself after a moment; one with a problem waits for you.
+  const [preview, setPreview] = useState<{ blob: Blob; url: string; warn: string[]; auto: boolean } | null>(null);
+  const openedAt = useRef(Date.now());
+  const unread = useLiveQuery(() => db.drafts.filter((d) => !!d.hold && d.updatedAt >= openedAt.current).count(), [], 0);
+  async function handle(blob: Blob, auto = false) {
     setFlash(true); setTimeout(() => setFlash(false), 150);
     navigator.vibrate?.(30);
+    const warn = await photoProblems(blob);
+    setPreview({ blob, url: URL.createObjectURL(blob), warn, auto });
+  }
+  function closePreview() { setPreview((p) => { if (p) URL.revokeObjectURL(p.url); return null; }); }
+  async function usePhoto() { const p = preview; closePreview(); if (p) await accept(p.blob); }
+  useEffect(() => {
+    if (!preview?.auto || preview.warn.length) return;
+    const id = window.setTimeout(() => void usePhoto(), 1400);
+    return () => window.clearTimeout(id);
+  }, [preview]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // v0.15a: handle(blob) put the photo in the queue straight away; it is now accept(), called from the preview
+  async function accept(blob: Blob) {
     // v0.12: if (mode === 'single') { await enqueueScan('card', [{ blob, side: 'F' }]); setShots((n) => n + 1); }
     // v0.12: else if (mode === 'batch') { await enqueueScan('batch-source', [{ blob, side: 'O' }]); setShots((n) => n + 1); }
     // v0.12: else if (!front) setFront(blob);
@@ -92,7 +113,8 @@ export default function Camera({ initialMode }: { initialMode?: string }) {
     else { ask(await enqueueScan('front-back', [{ blob: front, side: 'F' }, { blob, side: 'B' }])); setFront(null); setShots((n) => n + 1); }
   }
 
-  async function shoot() { const b = await grab(); if (b) await handle(b); }
+  // v0.15a: async function shoot() { const b = await grab(); if (b) await handle(b); }
+  async function shoot(auto = false) { const b = await grab(); if (b) await handle(b, auto); }
 
   /** v0.9 preview: the page cannot open the camera, so a sample card or code stands in for the photo. */
   async function demoShot() {
@@ -136,7 +158,8 @@ export default function Camera({ initialMode }: { initialMode?: string }) {
     // v0.2: if (!auto || err) return;
     // v0.12: if (!auto || err || mode === 'qr') return;
     // v0.13: no auto-capture while the follow-up step is open
-    if (!auto || err || mode === 'qr' || follow) return;
+    // v0.15a: if (!auto || err || mode === 'qr' || follow) return;
+    if (!auto || err || mode === 'qr' || follow || preview) return;
     const W = 96, H = 60;
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const ctx = c.getContext('2d', { willReadFrequently: true })!;
@@ -151,13 +174,14 @@ export default function Camera({ initialMode }: { initialMode?: string }) {
       if (diff < 3) still++; else still = 0;
       if (armed && still >= 6 && sharpness(g, W, H) > 60) {
         armed = false; still = 0; busy = true;
-        await shoot();
+        await shoot(true);
         busy = false;
       }
     }, 150);
     return () => window.clearInterval(id);
   // v0.12: }, [auto, err, mode, front]);
-  }, [auto, err, mode, front, follow]);
+  // v0.15a: }, [auto, err, mode, front, follow]);
+  }, [auto, err, mode, front, follow, preview]);
 
   // v0.3: QR / barcode mode reads live frames a few times a second
   useEffect(() => {
@@ -243,7 +267,7 @@ export default function Camera({ initialMode }: { initialMode?: string }) {
         <div className="cam-actions">
           <button className="btn" onClick={() => fileRef.current?.click()}>Gallery</button>
           {/* v0.2: <button className="shutter" onClick={shoot} disabled={!!err} aria-label="Take photo" /> */}
-          <button className="shutter" onClick={shoot} disabled={!!err || mode === 'qr'} aria-label="Take photo" />
+          <button className="shutter" onClick={() => void shoot()} disabled={!!err || mode === 'qr'} aria-label="Take photo" />
           <button className="btn" onClick={() => go('review')}>Review{ready ? ` (${ready})` : ''}</button>
         </div>
         {/* v0.2: the auto-capture checkbox was always shown; v0.3 hides it in QR mode */}
@@ -252,6 +276,20 @@ export default function Camera({ initialMode }: { initialMode?: string }) {
         <p className="muted small center">{shots ? `${shots} taken this session · ` : ''}{waiting ? `${waiting} being read…` : 'Queue is clear'}</p>
       </div>
       <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { void pickFiles(e.target.files); e.target.value = ''; }} />
+      {/* v0.15: a card that could not be read after the shot */}
+      {unread > 0 && <button className="cam-unread" onClick={() => go('review')}>⚠ {unread} card{unread > 1 ? 's' : ''} could not be read or need{unread > 1 ? '' : 's'} a check · open Review</button>}
+      {preview && (
+        <div className="cam-preview">
+          <img src={preview.url} alt="Photo just taken" />
+          {preview.warn.length > 0
+            ? <div className="cam-pv-warn"><b>This photo may not be readable</b>{preview.warn.map((w) => <p key={w}>{w}</p>)}</div>
+            : <div className="cam-pv-ok">{preview.auto ? 'Looks good · using it…' : 'Looks good'}</div>}
+          <div className="cam-pv-actions">
+            <button className="btn" onClick={closePreview}>Retake</button>
+            <button className="btn primary" onClick={() => void usePhoto()}>{preview.warn.length ? 'Use anyway' : 'Use photo'}</button>
+          </div>
+        </div>
+      )}
       {follow && <FollowUpSheet key={follow.id} draftId={follow.id} batch={follow.batch} onClose={() => setFollow(null)} />}
     </div>
   );

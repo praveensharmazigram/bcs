@@ -21,11 +21,21 @@ import NoteSuggestions from '../components/NoteSuggestions';
 import { SourceBadge } from '../components/Badge';
 import PresenceBanner from '../components/PresenceBanner';
 // v0.13: answers from the quick step after the scan
-import { draftVoice } from '../../services/followUp';
+import { draftVoice, followOpen } from '../../services/followUp';
 import { learnFromLead, useLearned, topValues, topPhrases } from '../../services/learn';
 import { fieldLive } from '../../sync/lists'; // v0.15: removed custom fields are kept only as markers
 import { scanCardNow } from '../../services/scanQueue';
 import type { DraftCard } from '../../db/types';
+import Combo, { QuickPick } from '../components/Combo';
+import { countryNames, statesOf, countryDisplay } from '../../services/geo';
+import { DEFAULT_SOURCE, saveSettings } from '../../services/settings';
+
+// v0.15: what is typed in the form is kept here (IndexedDB) as you type, so leaving the screen loses nothing
+const autoKey = (leadId?: string, draftId?: string) => 'form.autosave.' + (leadId ?? (draftId ? 'draft:' + draftId : 'new'));
+type AutoSaved = { lead: Lead; emails: string[]; phones: string[]; webText: string; note: string; cards: (DraftCard & { engine: string })[]; at: number };
+/** v0.15: one value per box: "a, b" from a scan or a suggestion becomes two boxes */
+const toList = (t: string, re: RegExp) => { const a = t.split(re).map((x) => x.trim()).filter(Boolean); return a.length ? a : ['']; };
+const EMAIL_SPLIT = /[\s,;]+/, PHONE_SPLIT = /[,;\n]+/;
 
 type Texts = { emailsText: string; phonesText: string; webText: string };
 
@@ -35,9 +45,21 @@ export default function LeadEdit({ leadId, draftId }: { leadId?: string; draftId
   const picklists = useLiveQuery(() => db.picklists.toArray(), [], []);
   const defs = useLiveQuery(() => db.fieldDefs.toArray().then((a) => a.filter(fieldLive)), [], []);
   const [lead, setLead] = useState<Lead>(emptyLead());
-  const [emailsText, setEmailsText] = useState('');
-  const [phonesText, setPhonesText] = useState('');
+  // v0.14: const [emailsText, setEmailsText] = useState('');
+  // v0.14: const [phonesText, setPhonesText] = useState('');
+  // v0.15: one email / phone per box, + adds another box; the joined text still feeds the same parsing as before
+  const [emailList, setEmailList] = useState<string[]>(['']);
+  const [phoneList, setPhoneList] = useState<string[]>(['']);
+  const emailsText = emailList.map((x) => x.trim()).filter(Boolean).join(', ');
+  const phonesText = phoneList.map((x) => x.trim()).filter(Boolean).join(', ');
+  const setEmailsText = (v: string | ((t: string) => string)) => setEmailList((cur) => toList(typeof v === 'function' ? v(cur.map((x) => x.trim()).filter(Boolean).join(', ')) : v, EMAIL_SPLIT));
+  const setPhonesText = (v: string | ((t: string) => string)) => setPhoneList((cur) => toList(typeof v === 'function' ? v(cur.map((x) => x.trim()).filter(Boolean).join(', ')) : v, PHONE_SPLIT));
   const [webText, setWebText] = useState('');
+  // v0.15: touched = something was typed or picked here; saved = it went into a lead (no "save or discard?" then)
+  const [touched, setTouched] = useState(false);
+  const [askLeave, setAskLeave] = useState(false);
+  const [restored, setRestored] = useState(false);
+  const [autoSavedAt, setAutoSavedAt] = useState(0);
   const [note, setNote] = useState('');
   const learnedData = useLearned(); // v0.14: suggestions from how you fill leads
   const [dups, setDups] = useState<DupMatch[] | null>(null);
@@ -59,6 +81,8 @@ export default function LeadEdit({ leadId, draftId }: { leadId?: string; draftId
   useEffect(() => { void detectContext().then(setCtx); }, [settings, defs, picklists]);
   useEffect(() => { if (leadId) void leadNotesText(leadId).then(setSavedNotes); }, [leadId]);
 
+  // v0.15: a scan open here is not turned into a lead in the background meanwhile
+  useEffect(() => { if (!draftId) return; followOpen(draftId, true); return () => followOpen(draftId, false); }, [draftId]);
   useEffect(() => {
     if (!draftId) return;
     db.drafts.get(draftId).then((d) => {
@@ -96,9 +120,62 @@ export default function LeadEdit({ leadId, draftId }: { leadId?: string; draftId
     });
   }, [leadId]);
 
+  // v0.15: a new lead starts with Source = Event (as in Card Scanner), the current event from Settings,
+  // and Quality / Lead Status from the Lead Source table
+  const [startSet, setStartSet] = useState(false);
+  useEffect(() => {
+    if (startSet || !settings || leadId) return;
+    if (draftId && !draft) return;
+    setStartSet(true);
+    setLead((l) => {
+      const source = l.source || DEFAULT_SOURCE;
+      const eventName = l.eventName || settings.currentEvent || undefined;
+      return applySourceRule({ ...l, source, eventName }, settings.sourceRules);
+    });
+  }, [settings, leadId, draftId, draft, startSet]);
+
+  // v0.15: bring back what was typed earlier and not saved
+  useEffect(() => {
+    let off = false;
+    void db.kv.get(autoKey(leadId, draftId)).then(async (row) => {
+      const a = row?.value as AutoSaved | undefined;
+      if (off || !a?.lead) return;
+      if (draftId) await db.drafts.get(draftId); // after the scan's own values are in, so these win
+      if (leadId) { const cur = await getLead(leadId); if (cur && cur.updatedAt > a.at) { void db.kv.delete(autoKey(leadId, draftId)); return; } }
+      setLead(a.lead); setEmailList(a.emails?.length ? a.emails : ['']); setPhoneList(a.phones?.length ? a.phones : ['']);
+      setWebText(a.webText ?? ''); setNote(a.note ?? ''); setFormCards(a.cards ?? []);
+      setStartSet(true); setTouched(true); setRestored(true);
+    }).catch(() => undefined);
+    return () => { off = true; };
+  }, [leadId, draftId]);
+
+  // v0.15: auto-save while typing (half a second after the last change)
+  useEffect(() => {
+    if (!touched) return;
+    const t = window.setTimeout(() => {
+      const a: AutoSaved = { lead, emails: emailList, phones: phoneList, webText, note, cards: formCards, at: Date.now() };
+      void db.kv.put({ key: autoKey(leadId, draftId), value: a }).then(() => setAutoSavedAt(a.at)).catch(() => undefined);
+    }, 500);
+    return () => window.clearTimeout(t);
+  }, [touched, lead, emailList, phoneList, webText, note, formCards, leadId, draftId]);
+  const dropAutoSave = () => db.kv.delete(autoKey(leadId, draftId)).catch(() => undefined);
+
   // v0.7: typing in a contact box marks that field as typed by the user
-  const markManual = (k: string) => setLead((l) => (l.fieldSources[k]?.from === 'manual' ? l : { ...l, fieldSources: { ...l.fieldSources, [k]: { from: 'manual' as const } } }));
-  const set = (patch: Partial<Lead>) => setLead((l) => ({ ...l, ...patch, fieldSources: { ...l.fieldSources, ...Object.fromEntries(Object.keys(patch).map((k) => [k, { from: 'manual' as const }])) } }));
+  // v0.14: const markManual = (k: string) => setLead((l) => (l.fieldSources[k]?.from === 'manual' ? l : { ...l, fieldSources: { ...l.fieldSources, [k]: { from: 'manual' as const } } }));
+  // v0.14: const set = (patch: Partial<Lead>) => setLead((l) => ({ ...l, ...patch, fieldSources: { ...l.fieldSources, ...Object.fromEntries(Object.keys(patch).map((k) => [k, { from: 'manual' as const }])) } }));
+  const markManual = (k: string) => { setTouched(true); setLead((l) => (l.fieldSources[k]?.from === 'manual' ? l : { ...l, fieldSources: { ...l.fieldSources, [k]: { from: 'manual' as const } } })); };
+  const set = (patch: Partial<Lead>) => { setTouched(true); setLead((l) => ({ ...l, ...patch, fieldSources: { ...l.fieldSources, ...Object.fromEntries(Object.keys(patch).map((k) => [k, { from: 'manual' as const }])) } })); };
+
+  /** v0.15: Back with unsaved changes asks: save, discard or keep editing */
+  function back() {
+    if (touched) { setAskLeave(true); return; }
+    history.back();
+  }
+  async function discard() {
+    await dropAutoSave();
+    setTouched(false); setAskLeave(false);
+    history.back();
+  }
 
   /** Parse the free-text contact boxes into normalized values. */
   // v0.5: function collect(base: Lead, s: Settings): Lead {
@@ -147,6 +224,7 @@ export default function LeadEdit({ leadId, draftId }: { leadId?: string; draftId
   async function scanInForm(file?: File) {
     if (!file) return;
     setScanning('Reading the card…');
+    setTouched(true);
     try {
       const r = await scanCardNow(file);
       const f = r.fields;
@@ -244,6 +322,7 @@ export default function LeadEdit({ leadId, draftId }: { leadId?: string; draftId
       // v0.15: cards scanned inside the form
       for (const c of formCards) await addCard(id, c.blob, c.side, { thumb: c.thumb, ocrText: c.ocrText, dHash: c.dHash, scanEngine: c.engine });
       if (note.trim()) await addNote(id, note);
+      await dropAutoSave(); setTouched(false); // v0.15: saved, so the typed copy is no longer needed
       void learnFromLead(res.lead, scanned, note).catch(() => undefined); // v0.14: personalisation on this phone
       for (const m of res.possible) await logDup(id, m.lead.leadId, 'weak', m.score, 'kept-both');
       await autoFill(id, 'note').catch(() => undefined); // v0.5: summary and any confident details from the notes
@@ -268,6 +347,7 @@ export default function LeadEdit({ leadId, draftId }: { leadId?: string; draftId
         if (note.trim()) await addNote(res.lead.leadId, note);
         await mergeLeads(existing.lead.leadId, res.lead.leadId);
       }
+      await dropAutoSave(); setTouched(false); // v0.15
       go('lead/' + encodeURIComponent(existing.lead.leadId));
     } finally { setBusy(false); }
   }
@@ -277,6 +357,7 @@ export default function LeadEdit({ leadId, draftId }: { leadId?: string; draftId
     // keep captured media: attach to the existing lead so nothing is lost
     await attachPending(m.lead.leadId);
     if (note.trim()) await addNote(m.lead.leadId, note);
+    await dropAutoSave(); setTouched(false); // v0.15
     go('lead/' + encodeURIComponent(m.lead.leadId));
   }
 
@@ -294,7 +375,8 @@ export default function LeadEdit({ leadId, draftId }: { leadId?: string; draftId
     <div className="screen form">
       <div className="topbar">
         {/* v0.10: <button className="link" onClick={() => history.back()}>‹ Back</button> */}
-        <button className="link back" onClick={() => history.back()}>‹ Back</button>
+        {/* v0.15a: <button className="link back" onClick={() => history.back()}>‹ Back</button> */}
+        <button className="link back" onClick={back}>‹ Back</button>
         <h1>{leadId ? 'Edit lead' : 'New lead'}</h1>
         <button className="btn primary" disabled={busy} onClick={() => save(false)}>Save</button>
       </div>
@@ -375,37 +457,95 @@ export default function LeadEdit({ leadId, draftId }: { leadId?: string; draftId
         </div>
       )}
 
-      <Field label="Full name" src={lead.fieldSources.fullName?.from}><input value={lead.fullName ?? ''} onChange={(e) => set({ fullName: e.target.value })} autoComplete="off" /></Field>
-      <Field label="Title" src={lead.fieldSources.title?.from}><input list="learn-title" value={lead.title ?? ''} onChange={(e) => set({ title: e.target.value })} /></Field>
-      <Field label="Company" src={lead.fieldSources.company?.from}><input list="learn-company" value={lead.company ?? ''} onChange={(e) => set({ company: e.target.value })} /></Field>
-      <Field label="Email(s)" src={lead.fieldSources.emails?.from} hint="Separate with commas"><input inputMode="email" value={emailsText} onChange={(e) => { setEmailsText(e.target.value); markManual('emails'); }} /></Field>
-      <Preview items={live.emails.map((e) => e.value)} />
-      <Field label="Phone(s)" src={lead.fieldSources.phones?.from} hint={`Separate with commas · default country ${settings?.defaultCountry || 'not set'}`}><input inputMode="tel" value={phonesText} onChange={(e) => { setPhonesText(e.target.value); markManual('phones'); }} /></Field>
-      <Preview items={live.phones.map((p) => `${p.display} (${p.type})`)} />
-      <Field label="Website" src={lead.fieldSources.websites?.from}><input inputMode="url" value={webText} onChange={(e) => { setWebText(e.target.value); markManual('websites'); }} /></Field>
-      <Preview items={live.websites} />
-      <Field label="LinkedIn" src={lead.fieldSources.linkedin?.from}><input inputMode="url" value={lead.linkedin ?? ''} onChange={(e) => set({ linkedin: e.target.value })} /></Field>
-      <div className="grid3">
-        <Field label="City"><input value={lead.address?.city ?? ''} onChange={(e) => set({ address: { ...lead.address, city: e.target.value } })} /></Field>
-        <Field label="State"><input value={lead.address?.state ?? ''} onChange={(e) => set({ address: { ...lead.address, state: e.target.value } })} /></Field>
-        <Field label="Country"><input value={lead.address?.country ?? ''} onChange={(e) => set({ address: { ...lead.address, country: e.target.value } })} /></Field>
-      </div>
+      {/* v0.14: the long one-column form (Full name … Note), one box per field; kept below as it was:
+      <Field label="Full name" …><input value={lead.fullName ?? ''} … /></Field>
+      <Field label="Title" …><input list="learn-title" … /></Field>
+      <Field label="Company" …><input list="learn-company" … /></Field>
+      <Field label="Email(s)" … hint="Separate with commas"><input inputMode="email" value={emailsText} … /></Field>
+      <Field label="Phone(s)" … hint="Separate with commas · default country …"><input inputMode="tel" value={phonesText} … /></Field>
+      <Field label="Website" …><input inputMode="url" value={webText} … /></Field>
+      <Field label="LinkedIn" …><input inputMode="url" … /></Field>
+      <div className="grid3"> City / State / Country as free text </div>
+      <div className="grid2"> Lead quality, Opportunity type, Status, Source as the phone's own pickers (Pick) </div>
+      <Field label="Event"><input list="learn-event" value={lead.eventName ?? (leadId ? '' : settings?.currentEvent ?? '')} … /></Field>
+      <Field label="Tags" hint="Comma separated">…</Field>
+      custom fields, Summary, Note
+      */}
+      {/* v0.15: grouped and shorter: two columns where the screen is wide enough, searchable dropdowns,
+          one value per email / phone box with + for more, State follows Country, City and Status are filled
+          from the card and the Lead Source table instead of typed */}
+      {restored && <p className="muted small autosave-note">Brought back what you typed earlier and did not save. <button type="button" className="link" onClick={() => { void discard(); }}>Discard it</button></p>}
 
-      <div className="grid2">
-        <Pick label="Lead quality" value={lead.leadQuality} options={pl('leadQuality')} onChange={(v) => set({ leadQuality: v })} />
-        <Pick label="Opportunity type" value={lead.opportunityType} options={pl('opportunityType')} onChange={(v) => set({ opportunityType: v })} />
-        <Pick label="Status" value={lead.status} options={pl('status')} onChange={(v) => set({ status: v })} />
-        {/* v0.14: <Pick label="Source" value={lead.source} options={pl('source')} onChange={(v) => set({ source: v })} /> */}
-        {/* v0.15: picking a source fills empty Quality and Status from the Lead Source table */}
-        <Pick label="Source" value={lead.source} options={pl('source')} onChange={(v) => { const r = applySourceRule({ source: v, leadQuality: lead.leadQuality, status: lead.status }, settings?.sourceRules); set({ source: v, leadQuality: r.leadQuality, status: r.status }); }} />
-      </div>
-      <Field label="Event"><input list="learn-event" value={lead.eventName ?? (leadId ? '' : settings?.currentEvent ?? '')} onChange={(e) => set({ eventName: e.target.value })} /></Field>
-      <Field label="Tags" hint="Comma separated"><input value={lead.tags.join(', ')} onChange={(e) => set({ tags: e.target.value.split(',').map((t) => t.trim()).filter(Boolean) })} /></Field>
+      <section className="form-sec">
+        <h3>Contact</h3>
+        <div className="form-grid">
+          <Field label="Full name" src={lead.fieldSources.fullName?.from}><input value={lead.fullName ?? ''} onChange={(e) => set({ fullName: e.target.value })} autoComplete="off" /></Field>
+          {/* v0.15a: label "Title" */}
+          <Field label="Title / Designation" src={lead.fieldSources.title?.from}><input list="learn-title" value={lead.title ?? ''} onChange={(e) => set({ title: e.target.value })} /></Field>
+          <Field label="Company" src={lead.fieldSources.company?.from}><input list="learn-company" value={lead.company ?? ''} onChange={(e) => set({ company: e.target.value })} /></Field>
+        </div>
+        <div className="form-grid">
+          <MultiBox label="Email" src={lead.fieldSources.emails?.from} list={emailList} inputMode="email" type="text"
+            onChange={(a) => { setEmailList(a); markManual('emails'); }} />
+          <MultiBox label="Phone" src={lead.fieldSources.phones?.from} list={phoneList} inputMode="tel" type="tel" hint={`country ${settings?.defaultCountry || 'not set'} unless + is typed`}
+            onChange={(a) => { setPhoneList(a); markManual('phones'); }} />
+        </div>
+        <Preview items={live.phones.map((p) => `${p.display} (${p.type})`)} />
+      </section>
 
-      {defs.map((d) => <CustomInput key={d.key} def={d} value={lead.customFields[d.key]} onChange={(v) => set({ customFields: { ...lead.customFields, [d.key]: v } })} />)}
+      <section className="form-sec">
+        <h3>Lead</h3>
+        {/* v0.15a: Quality and Opportunity type as dropdowns (Combo) in the two-column grid */}
+        {/* v0.15: 2–4 values show as tap buttons; a longer list (edited in Settings) turns back into a dropdown */}
+        <div className="field"><span>Lead quality <SourceBadge from={lead.fieldSources.leadQuality?.from} /></span><QuickPick label="Lead quality" value={lead.leadQuality} options={pl('leadQuality')} onChange={(v) => set({ leadQuality: v })} /></div>
+        <div className="field"><span>Opportunity type <SourceBadge from={lead.fieldSources.opportunityType?.from} /></span><QuickPick label="Opportunity type" value={lead.opportunityType} options={pl('opportunityType')} onChange={(v) => set({ opportunityType: v })} /></div>
+        <div className="form-grid two">
+          {/* v0.15: Status is not asked here: it follows Lead Source (table in Settings) and still goes to the export */}
+          {/* v0.15a: <Pick label="Status" value={lead.status} options={pl('status')} onChange={(v) => set({ status: v })} /> */}
+          {/* v0.15a: <Pick label="Source" value={lead.source} options={pl('source')} onChange={(v) => { … }} /> */}
+          <Field label="Lead source"><Combo value={lead.source} options={pl('source')} allowNew onChange={(v) => {
+            // a new source sets Quality / Status from its rule, unless Quality was picked by hand
+            const keepQ = lead.fieldSources.leadQuality?.from === 'manual' ? lead.leadQuality : undefined;
+            const r = applySourceRule({ source: v, leadQuality: keepQ, status: undefined }, settings?.sourceRules);
+            set({ source: v, leadQuality: r.leadQuality ?? lead.leadQuality, status: r.status ?? lead.status });
+          }} /></Field>
+          <Field label="Event name"><Combo value={lead.eventName} allowNew placeholder={settings?.currentEvent ? undefined : 'Type the event'}
+            options={[...new Set([settings?.currentEvent, ...topValues(learnedData, 'eventName', 8)].filter((x): x is string => !!x))]}
+            onChange={(v) => set({ eventName: v })} /></Field>
+        </div>
+        {lead.eventName && settings && lead.eventName !== settings.currentEvent && (
+          <button type="button" className="link small" onClick={() => { void saveSettings({ currentEvent: lead.eventName }); }}>Use "{lead.eventName}" for every new lead (current event)</button>
+        )}
+        {!lead.eventName && !settings?.currentEvent && <p className="muted small">Going to an event? Set it once in Setup › Organisation and event, and every new lead gets it.</p>}
+      </section>
 
-      <Field label="Summary"><textarea rows={3} value={lead.summary ?? ''} onChange={(e) => set({ summary: e.target.value })} /></Field>
-      <Field label={leadId ? 'Add a note' : 'Note'}><textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+      <section className="form-sec">
+        <h3>Address</h3>
+        <div className="form-grid two">
+          <Field label="Country" src={lead.fieldSources.address?.from}><Combo value={countryDisplay(lead.address?.country)} options={countryNames()} allowNew
+            onChange={(v) => { const keep = statesOf(v).includes(lead.address?.state ?? '') ? lead.address?.state : (statesOf(v).length ? '' : lead.address?.state); set({ address: { ...lead.address, country: v, state: keep } }); }} /></Field>
+          <Field label="State"><Combo value={lead.address?.state} options={statesOf(lead.address?.country)} allowNew
+            placeholder={lead.address?.country ? 'Type or pick' : 'Pick the country first, or type'}
+            onChange={(v) => set({ address: { ...lead.address, state: v } })} /></Field>
+        </div>
+        {lead.address?.city && <p className="muted small">City from the card: {lead.address.city}</p>}
+      </section>
+
+      {/* v0.15: the rest folds away so the form stays short; it opens by itself when something there is filled */}
+      <details className="panel form-more" open={!!(leadId || webText || lead.linkedin || lead.tags.length || lead.summary || defs.some((d) => lead.customFields[d.key] !== undefined && lead.customFields[d.key] !== ''))}>
+        <summary><b>More details</b> <span className="muted small">· website, LinkedIn, tags{defs.length ? ', your fields' : ''}, summary</span></summary>
+        <div className="form-grid">
+          <Field label="Website" src={lead.fieldSources.websites?.from}><input inputMode="url" value={webText} onChange={(e) => { setWebText(e.target.value); markManual('websites'); }} /></Field>
+          <Field label="LinkedIn" src={lead.fieldSources.linkedin?.from}><input inputMode="url" value={lead.linkedin ?? ''} onChange={(e) => set({ linkedin: e.target.value })} /></Field>
+        </div>
+        <Preview items={live.websites} />
+        <Field label="Tags" hint="Comma separated"><input value={lead.tags.join(', ')} onChange={(e) => set({ tags: e.target.value.split(',').map((t) => t.trim()).filter(Boolean) })} /></Field>
+        {defs.map((d) => <CustomInput key={d.key} def={d} value={lead.customFields[d.key]} onChange={(v) => set({ customFields: { ...lead.customFields, [d.key]: v } })} />)}
+        <Field label="Summary"><textarea rows={3} value={lead.summary ?? ''} onChange={(e) => set({ summary: e.target.value })} /></Field>
+      </details>
+
+      <Field label={leadId ? 'Add a note' : 'Note'}><textarea rows={3} value={note} onChange={(e) => { setNote(e.target.value); setTouched(true); }} /></Field>
+      {touched && autoSavedAt > 0 && <p className="muted small autosave-note">Kept on this phone as you type · tap Save to add it to your leads</p>}
       {/* v0.14: your common phrases and values, learned on this phone */}
       {topPhrases(learnedData, note).length > 0 && (
         <div className="chips learn-chips">{topPhrases(learnedData, note).map((p) => <button key={p} type="button" className="chip sm" onClick={() => setNote((n) => (n.trim() ? n.trim() + (/[.!?]$/.test(n.trim()) ? ' ' : '. ') : '') + p)}>+ {p}</button>)}</div>
@@ -434,6 +574,21 @@ export default function LeadEdit({ leadId, draftId }: { leadId?: string; draftId
               <button className="btn" onClick={() => setAskMissing(false)}>Fill them in</button>
               <button className="btn primary" disabled={busy} onClick={() => save(false)}>Save anyway</button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* v0.15: leaving with changes that are not in a lead yet */}
+      {askLeave && (
+        <div className="sheet-bg" onClick={() => setAskLeave(false)}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()}>
+            <h2>Save this lead?</h2>
+            <p className="muted">What you typed is not saved as a lead yet.</p>
+            <div className="actions">
+              <button className="btn" onClick={() => { void discard(); }}>Discard</button>
+              <button className="btn primary" disabled={busy} onClick={() => { setAskLeave(false); void save(false); }}>Save lead</button>
+            </div>
+            <button className="link" onClick={() => setAskLeave(false)}>Keep editing</button>
           </div>
         </div>
       )}
@@ -478,6 +633,27 @@ function Field({ label, hint, src, children }: { label: string; hint?: string; s
   );
 }
 
+/** v0.15: one value per box; + adds "Email 2", "Email 3"… next to it, × removes a box */
+function MultiBox({ label, list, onChange, src, hint, inputMode, type }: {
+  label: string; list: string[]; onChange: (a: string[]) => void; src?: string; hint?: string; inputMode: 'email' | 'tel'; type: string;
+}) {
+  const rows = list.length ? list : [''];
+  return (
+    <div className="field multibox">
+      <span>{label}{hint && <small> · {hint}</small>} <SourceBadge from={src} /></span>
+      {rows.map((v, i) => (
+        <div key={i} className="mb-row">
+          <input type={type} inputMode={inputMode} value={v} placeholder={i ? `${label} ${i + 1}` : undefined} aria-label={i ? `${label} ${i + 1}` : label}
+            onChange={(e) => onChange(rows.map((x, j) => (j === i ? e.target.value.replace(/[,;]/g, ' ').replace(/^ +/, '') : x)))} />
+          {i === rows.length - 1
+            ? <button type="button" className="iconbtn mb-add" aria-label={`Add another ${label.toLowerCase()}`} disabled={!v.trim()} onClick={() => onChange([...rows, ''])}>+</button>
+            : <button type="button" className="iconbtn mb-del" aria-label={`Remove ${label} ${i + 1}`} onClick={() => onChange(rows.filter((_, j) => j !== i))}>×</button>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function Preview({ items }: { items: string[] }) {
   if (!items.length) return null;
   return <div className="preview">{items.map((i) => <span key={i} className="chip ok">{i}</span>)}</div>;
@@ -499,7 +675,9 @@ function CustomInput({ def, value, onChange }: { def: CustomFieldDef; value: unk
   const v = value as string | undefined;
   switch (def.type) {
     case 'picklist':
-      return <Pick label={def.label} value={v} options={def.options ?? []} onChange={onChange} />;
+      // v0.15a: return <Pick label={def.label} value={v} options={def.options ?? []} onChange={onChange} />;
+      // v0.15: tap buttons for 2–4 values, a searchable dropdown for more
+      return <div className="field"><span>{def.label}</span><QuickPick label={def.label} value={v} options={def.options ?? []} onChange={onChange} /></div>;
     case 'multiselect': {
       const arr = Array.isArray(value) ? (value as string[]) : [];
       return (

@@ -12,9 +12,12 @@ import VoiceRecorder from './VoiceRecorder';
 import { db } from '../../db/schema';
 import type { FollowUp } from '../../db/types';
 import { useLearned, topPhrases, byUse } from '../../services/learn';
-import { saveFollowUp, savePartialVoice, addFollowVoice, draftVoice, skippedItems } from '../../services/followUp';
+import { saveFollowUp, savePartialVoice, addFollowVoice, draftVoice, skippedItems, followOpen } from '../../services/followUp';
+import { autoSaveReady } from '../../services/autoLead';
 
 export default function FollowUpSheet({ draftId, batch, onClose }: { draftId: string; batch?: boolean; onClose: () => void }) {
+  // v0.15: while this step is open the scan is not turned into a lead; leaving the screen also lets it go
+  useEffect(() => { followOpen(draftId, true); return () => { followOpen(draftId, false); void autoSaveReady(); }; }, [draftId]);
   const draft = useLiveQuery(async () => (await db.drafts.get(draftId)) ?? (await db.drafts.where('parentId').equals(draftId).first()), [draftId]);
   const quality = useLiveQuery(async () => (await db.picklists.get('leadQuality'))?.values ?? [], [], [] as string[]);
   const types = useLiveQuery(async () => (await db.picklists.get('opportunityType'))?.values ?? [], [], [] as string[]);
@@ -62,6 +65,7 @@ export default function FollowUpSheet({ draftId, batch, onClose }: { draftId: st
     const d = (await db.drafts.get(draftId)) ?? (await db.drafts.where('parentId').equals(draftId).first());
     const latest = { ...(d?.followUp ?? {}), note: noteRef.current };
     await saveFollowUp(draftId, { skipped: skippedItems(latest, d ? draftVoice(d).length : 0), doneAt: Date.now() });
+    followOpen(draftId, false); void autoSaveReady(); // v0.15: now the scan can become a lead
     onClose();
   }
 

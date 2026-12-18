@@ -312,3 +312,66 @@ input,select,textarea{min-width:0;max-width:100%}
 /* Cipher: same font as the site for reading text; its terminal type stays for labels, its colours stay */
 :root[data-bcs-style=neon]{--sans:var(--zg-font)}
 :root[data-bcs-style=neon] body,:root[data-bcs-style=neon] p,:root[data-bcs-style=neon] input,:root[data-bcs-style=neon] textarea,:root[data-bcs-style=neon] select,:root[data-bcs-style=neon] .btn{font-family:var(--zg-font)}
+
+/* v0.15: searchable dropdown (Combo) — same look on every phone */
+.combo{position:relative;display:flex;align-items:center}
+.combo input{padding-right:34px}
+.combo input.has-dot{padding-left:30px}
+.combo-dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+.combo>.combo-dot{position:absolute;left:12px;top:50%;transform:translateY(-50%);pointer-events:none}
+.combo-dot.in{margin-right:10px}
+.combo-arrow{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--muted);font-size:14px;width:30px;height:30px;cursor:pointer;padding:0}
+.combo.open .combo-arrow{transform:translateY(-50%) rotate(180deg)}
+.combo-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:40;margin:0;padding:4px;list-style:none;max-height:min(260px,45vh);overflow:auto;
+  background:var(--card-solid,var(--card));border:1px solid var(--line-2,var(--line));border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.22);-webkit-overflow-scrolling:touch}
+.combo-list li{display:flex;align-items:center;padding:10px 10px;border-radius:7px;font-size:15px;cursor:pointer;color:var(--text);text-transform:none;letter-spacing:normal;font-weight:400}
+.combo-list li.hi{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.combo-list li.on{font-weight:600}
+.combo-list .combo-clear,.combo-list .combo-none{color:var(--muted);font-size:13px}
+.combo-list .combo-new{color:var(--accent);font-weight:600}
+
+/* v0.15: shorter lead form: sections, two columns where there is room */
+.form-sec{margin:14px 0 4px}
+.form-sec>h3{margin:0 0 2px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.form-grid{display:grid;grid-template-columns:1fr;column-gap:12px}
+.form-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:600px){.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:900px){.form-grid:not(.two){grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:330px){.form-grid.two{grid-template-columns:1fr}}
+.form-more{margin:12px 0}
+.form-more>summary{cursor:pointer;padding:2px 0}
+.autosave-note{margin:6px 0}
+.multibox .mb-row{display:flex;align-items:center;gap:6px;position:relative}
+.multibox .mb-row+.mb-row{margin-top:6px}
+.multibox .mb-n{position:absolute;right:52px;top:-2px;font-size:10px;color:var(--muted);pointer-events:none}
+.multibox .mb-add,.multibox .mb-del{flex:none;width:40px;height:40px;border-radius:10px;border:1px solid var(--line-2,var(--line));background:var(--card);color:var(--accent);font-size:22px;line-height:1;display:grid;place-items:center;padding:0;cursor:pointer}
+.multibox .mb-del{color:var(--muted);font-size:20px}
+.multibox .mb-add:disabled{opacity:.35;cursor:default}
+.combo.up .combo-list{top:auto;bottom:calc(100% + 4px)}
+/* v0.15: 2–4 choices as tap buttons */
+.quick-pick{display:flex;flex-wrap:wrap;gap:8px}
+.quick-pick .qp{flex:1 1 auto;min-width:72px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 12px;border-radius:999px;
+  border:1px solid var(--line-2,var(--line));background:var(--card);color:var(--text);font:inherit;font-size:14px;cursor:pointer;text-transform:none;letter-spacing:normal}
+.quick-pick .qp.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);font-weight:650;box-shadow:0 0 0 1px var(--accent) inset}
+/* v0.15: sheets sit above the floating tab bar (z 30), so their buttons are never hidden behind it */
+.sheet-bg{z-index:45}
+/* v0.15: photo check right after a shot */
+.cam-preview{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.cam-preview img{max-width:100%;max-height:58dvh;border-radius:12px;object-fit:contain;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.cam-pv-warn{background:#fff4d6;color:#5a3b00;border-radius:12px;padding:10px 14px;max-width:520px;width:100%;font-size:14px}
+.cam-pv-warn p{margin:4px 0 0}
+.cam-pv-ok{color:#b9f5cf;font-weight:600}
+.cam-pv-actions{display:flex;gap:12px;width:100%;max-width:520px}
+.cam-pv-actions .btn{flex:1}
+.cam-unread{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:45;border:0;border-radius:12px;padding:10px 12px;background:#fff4d6;color:#5a3b00;font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer}
+/* v0.15: Bit gets small and waits in his corner while you are busy */
+.bit-fab{transition:left .35s cubic-bezier(.2,.8,.2,1),top .35s cubic-bezier(.2,.8,.2,1),transform .3s ease,opacity .3s ease}
+.bit-fab[data-busy]{transform:scale(.62);opacity:.75}
+.bit-fab[data-busy]:active{transform:scale(.56)}
+.bit-fab:active{transition:transform .2s ease,opacity .2s ease}
+/* v0.15: slimmer demo bar */
+.demo-exit{padding:3px 10px;gap:8px;font-size:12px;min-height:0}
+.demo-exit svg{width:13px;height:13px}
+.demo-exit .btn{padding:2px 12px;min-height:24px;font-size:12px;border-radius:999px}
+.cam-preview .btn:not(.primary){background:#fff;color:#111;border-color:#fff}
+.cam-preview{background:#0b0c0e}

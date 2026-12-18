@@ -100,6 +100,8 @@ export default function SettingsScreen() {
       {S('scan', 'scan', 'Scanning and duplicates', 'After each scan, smart scan and duplicates', 'scan card camera smart duplicate block warn merge after', <>
 
         <label className="check"><input type="checkbox" checked={s?.askAfterScan !== false} onChange={(e) => void db.settings.update('settings', { askAfterScan: e.target.checked })} /> Ask for a note, voice note, lead quality and opportunity type right after each scan (saved as you go)</label>
+        {/* v0.15: no Review step for cards that read well */}
+        <label className="check"><input type="checkbox" checked={s?.autoSaveScans !== false} onChange={(e) => void db.settings.update('settings', { autoSaveScans: e.target.checked })} /> Save read cards as leads by themselves, in the background (a scan waits in Review only if it cannot be read or matches a saved lead)</label>
         <label className="field"><span>Smart scan <small>· needs the optional smart scan model</small></span>
           <select value={s.smartScan ?? 'auto'} onChange={(e) => up({ smartScan: e.target.value as NonNullable<Settings['smartScan']> })}>
             <option value="auto">When the card reader is unsure (handwriting, glare)</option>
@@ -189,7 +191,8 @@ export default function SettingsScreen() {
 
       {S('notify', 'bolt', 'Notifications', 'Backup, scans, teammates and follow-ups', 'notification alert reminder backup scans team follow', <NotifySettings />)}
 
-      {S('look', 'sliders', 'Look and feel', 'Theme, Bit the buddy, sounds and vibration', 'theme dark light neon buddy bit voice quotes sound vibration', <>
+      {/* v0.15a: {S('look', 'sliders', 'Look and feel', 'Theme, Bit the buddy, sounds and vibration', 'theme dark light neon buddy bit voice quotes sound vibration', <> */}
+      {S('look', 'sliders', 'Look and feel', 'Theme, Nova the buddy, sounds and vibration', 'theme dark light neon buddy bit voice quotes sound vibration', <>
 
         <div className="seg look-seg" role="group" aria-label="Theme">
           {([['system', 'Phone setting'], ...THEMES.map((t) => [t.id, t.label])] as [ThemePref, string][]).map(([k, l]) => (
@@ -197,9 +200,12 @@ export default function SettingsScreen() {
           ))}
         </div>
         <button className="btn wide" onClick={openThemePicker}>Open the theme picker (with previews)</button>
-        <label className="check"><input type="checkbox" checked={look.buddy} onChange={(e) => setLook({ buddy: e.target.checked })} /> Show Bit, the buddy bot (greetings, scan updates, missing-detail nudges and tips)</label>
-        <label className="check"><input type="checkbox" checked={look.voice} disabled={!look.buddy} onChange={(e) => setLook({ voice: e.target.checked })} /> Let Bit speak out loud (uses the phone's own offline voice)</label>
-        <label className="check"><input type="checkbox" checked={look.fun} onChange={(e) => setLook({ fun: e.target.checked })} /> Quotes, emoji and flower touches (thought for the day, Bit's moods)</label>
+        {/* v0.15a: <label className="check"><input type="checkbox" checked={look.buddy} onChange={(e) => setLook({ buddy: e.target.checked })} /> Show Bit, the buddy bot (greetings, scan updates, missing-detail nudges and tips)</label> */}
+        <label className="check"><input type="checkbox" checked={look.buddy} onChange={(e) => setLook({ buddy: e.target.checked })} /> Show Nova, the buddy bot (greetings, scan updates, missing-detail nudges and tips)</label>
+        {/* v0.15a: <label className="check"><input type="checkbox" checked={look.voice} disabled={!look.buddy} onChange={(e) => setLook({ voice: e.target.checked })} /> Let Bit speak out loud (uses the phone's own offline voice)</label> */}
+        <label className="check"><input type="checkbox" checked={look.voice} disabled={!look.buddy} onChange={(e) => setLook({ voice: e.target.checked })} /> Let Nova speak out loud (uses the phone's own offline voice)</label>
+        {/* v0.15a: <label className="check"><input type="checkbox" checked={look.fun} onChange={(e) => setLook({ fun: e.target.checked })} /> Quotes, emoji and flower touches (thought for the day, Bit's moods)</label> */}
+        <label className="check"><input type="checkbox" checked={look.fun} onChange={(e) => setLook({ fun: e.target.checked })} /> Quotes, emoji and flower touches (thought for the day, Nova's moods)</label>
         {/* v0.15: which kinds of quotes the moving Home card shows (none picked = all) */}
         {look.fun && <div className="quote-cats"><p className="small muted">Quote categories on Home{look.quoteCats?.length ? '' : ' (all)'}</p><div className="chips">{QUOTE_CATEGORIES.map(([k, l]) => {
           const sel = look.quoteCats ?? [];

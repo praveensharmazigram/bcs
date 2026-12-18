@@ -75,5 +75,19 @@ Source files: `../card_scanner_v8_0.html` (main) and `../image_sorter_v1_16_3.ht
 ### Lead form (asked 2026-12-18)
 - [x] **Scan a card from the lead form:** when adding a lead by hand, a "Scan card" button in the form opens the camera. The card is read and fills only the empty fields (typed values stay), and the photo is attached to the lead. Also offer "Scan QR" there.
 
+### Lead form, scanning and Nova (asked 2026-12-18)
+- [x] **Dropdowns with Card Scanner values:** Lead quality Hot / Warm / Cool / Dead, Opportunity type Partnership / Direct Client (Partner Client removed), Lead Source from the Card Scanner table. Lists of 2–4 values are tap buttons; longer lists are a dropdown you can type into and search.
+- [x] **Lead Source starts as Event** and Event name comes from Setup › Organisation and event (set it from the form too). Quality and Lead Status follow the Lead Source table (now loaded by default).
+- [x] **Status and City off the form:** Status follows Lead Source; City is still read from the card and exported. Country and State are dependent searchable dropdowns from the Card Scanner country/state list.
+- [x] **One email / phone per box** with + to add Email 2, Phone 2…
+- [x] **Shorter form:** Contact, Lead and Address sections, two columns on wider screens, the rest under More details. Title renamed Title / Designation.
+- [x] **Auto-save while typing** (kept on the phone, brought back if you leave), Save button still there, Back asks Save or Discard.
+- [x] **No Review step for good scans:** a read card becomes a lead in the background with its photos, voice notes, note, quality and type. Only unreadable scans and possible duplicates wait in Review, with the reason. Switch in Setup › Scanning.
+- [x] **Photo check after each shot:** preview with Use photo / Retake, warning when blurry, too dark or blown out; the camera shows a warning when a card could not be read.
+- [x] **Splash text fixed:** "Business Card Scanner" was cut off by the letter spacing.
+- [x] **Buddy:** renamed **Nova**; gets small and waits in its corner while you scroll, type or tap.
+- [x] **Slim demo bar** with Exit demo.
+- [ ] **Reading as good as Claude vision, offline** stays in the planned list above (Card Scanner merge: agreed scope). It needs a bigger on-phone vision model tested on real cards.
+
 ### On hold (do nothing until asked)
 - `../card_scanner_v8_0.html` and `../image_sorter_v1_16_3.html`: keep as they are; read them only when the merge item above starts.
