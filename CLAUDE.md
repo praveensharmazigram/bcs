@@ -35,5 +35,10 @@ Phone test steps are in `TESTING.md`. Always give them to the owner after a chan
 - Wi-Fi is a Public network with Node blocked inbound, so phone testing uses the USB method. adb is in `tools/platform-tools`.
 - Company policy: no `rm -rf`, `curl` or `wget`; never touch `.env` files or secrets.
 
+## Git, live link and task queue
+- Code: https://github.com/praveensharmazigram/bcs (branch `main`). Commits as Praveen Sharma, no co-author lines.
+- Every push to `main` builds and publishes https://praveensharmazigram.github.io/bcs in about 2 minutes (`.github/workflows/pages.yml`). Test there after a push.
+- `TODO.md` is the queue of requests. Add new ones there, tick them when shipped, and build only when the owner says.
+
 ## Preview file
 After a visible change: `npm run build:demo`, then copy `dist-demo/index.html` to `../BCS preview v<version>.html`.
