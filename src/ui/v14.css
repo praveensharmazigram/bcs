@@ -209,3 +209,9 @@ input,select,textarea{min-width:0;max-width:100%}
 .setup-q-ic{width:46px;height:46px;border-radius:16px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);transition:transform .15s}
 .setup-q:hover .setup-q-ic{transform:translateY(-2px)}
 @media (max-width:359px){.setup-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* v0.15: checks from the scan */
+.scan-checks{border-left:3px solid var(--warn,#d89614)}
+.scan-checks ul{margin:.3rem 0 0;padding-left:1.1rem}
+.scan-checks li{font-size:.9rem;margin:.15rem 0}
+.scan-checks .row-between{display:flex;justify-content:space-between;align-items:center;margin:0}

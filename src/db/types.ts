@@ -43,6 +43,8 @@ export interface Lead extends BaseRec {
   duplicateOf?: string;
   /** v0.13: details skipped in the quick step after the scan; shown as reminders until they are added */
   followSkip?: string[];
+  /** v0.15: what the scan changed or doubted (country code added, postcode moved out of State, QR differs...), Card Scanner style */
+  checks?: string[];
   /** v0.6: when each field was last changed (field name, or customFields.<key>), for merging edits from other phones */
   clocks?: Record<string, number>;
   // search / duplicate keys (computed on save)

@@ -1,4 +1,5 @@
 // Business Card Scanner (BCS) · © 2026 Praveen Sharma. All rights reserved.
+import { ScanChecks } from '../components/ScanChecks';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -270,6 +271,7 @@ export default function LeadEdit({ leadId, draftId }: { leadId?: string; draftId
         </div>
       )}
 
+      {draft && <ScanChecks checks={lead.checks} />}
       {draft && (
         <div className="panel">
           {/* v0.2: <b>Scanned card</b> <span className="muted small">· the fields below were filled from the photo; please check them</span> */}

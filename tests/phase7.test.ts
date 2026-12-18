@@ -3,7 +3,10 @@ import { describe, it, expect } from 'vitest';
 import { LeadDB } from '../src/db/schema';
 import { ensureSetup, saveSettings } from '../src/services/settings';
 import { emptyLead, saveLead, addNote } from '../src/db/repos/leads';
-import { exportZohoCsv } from '../src/services/export';
+// v0.14: import { exportZohoCsv } from '../src/services/export';
+import { exportZohoCsv, exportZohoAttachments } from '../src/services/export';
+import { addCard } from '../src/db/repos/leads';
+import JSZip from 'jszip';
 import { scorePair, findAllPairs } from '../src/services/dup';
 import { computeKeys } from '../src/services/normalize';
 import type { Lead } from '../src/db/types';
@@ -24,16 +27,39 @@ describe('Zoho CRM export', () => {
     const text = (await f.blob.text()).replace(/^\uFEFF/, '');
     const [head, row1, ...rest] = text.split('\r\n');
     const h = head.split(',');
-    expect(h.slice(0, 6)).toEqual(['Salutation', 'First Name', 'Last Name', 'Company', 'Title', 'Email']);
+    // v0.14: expect(h.slice(0, 6)).toEqual(['Salutation', 'First Name', 'Last Name', 'Company', 'Title', 'Email']);
+    // v0.15: Card Scanner template order
+    expect(h.slice(0, 6)).toEqual(['Record Id', 'Salutation', 'First Name', 'Last Name', 'Lead Name', 'Created Time']);
+    expect(h).toContain('Quality');
+    expect(h).toContain('Note');
     expect(h).toContain('Lead Source');
-    expect(h).toContain('Lead ID');
-    expect(row1).toContain('Trade Show');
-    expect(row1).toContain('Not Contacted');
+    // v0.14: expect(h).toContain('Lead ID');
+    expect(row1).toContain(r.lead.leadId);
+    // v0.14: expect(row1).toContain('Trade Show');
+    // v0.14: expect(row1).toContain('Not Contacted');
+    // v0.15: values go out as typed (the Settings dropdowns hold the Zoho values)
+    expect(row1).toContain('Event');
+    expect(row1).toContain('Hot');
     expect(row1).toContain('+91 98123 45678');
     expect(text).toContain('Wants a demo, budget 5 lakh');
     // a lead with no person name still gets the Last Name Zoho requires
     const row2 = rest[0].split(',');
     expect(row2[h.indexOf('Last Name')]).toBe('Only Company Ltd');
+  });
+});
+
+describe('Zoho attachments ZIP', () => {
+  it('links each card photo to its lead by Record Id', async () => {
+    const d = new LeadDB('zoho-att');
+    await ensureSetup(d);
+    const r = await saveLead({ ...emptyLead(), fullName: 'Om Rao', company: 'Delta' }, {}, d);
+    if (r.status !== 'saved') throw new Error();
+    const c = await addCard(r.lead.leadId, new Blob(['jpg']), 'F', {}, d);
+    const f = await exportZohoAttachments([r.lead], d);
+    const z = await JSZip.loadAsync(await f.blob.arrayBuffer());
+    const csv = (await z.file('Data/attachmentfile_attachmentfile.csv')!.async('string')).replace(/^\uFEFF/, '');
+    expect(csv.split('\r\n')).toEqual(['Attachment ID,Parent ID,File Name', c.fileName + ',' + r.lead.leadId + ',' + c.fileName]);
+    expect(z.file('Attachments/' + c.fileName)).toBeTruthy();
   });
 });
 

@@ -6,30 +6,30 @@ Requests waiting to be built, in the order they came in. Move an item to the REA
 
 ### Data and settings controls (asked 2026-12-18)
 Put them together in Menu › Backup and safety (and Settings where it fits), each with a clear warning and a confirm step:
-- [ ] **Reset settings:** put Settings back to the defaults; leads, notes and cards stay.
-- [ ] **Restore:** restore from a backup file (exists today; check it is easy to find and works from the new menu).
-- [ ] **Clear data:** remove all leads, notes, cards, voice notes and Review drafts from this phone; offer a backup first.
-- [ ] **Clear backups:** remove saved backup files and the backup folder link, and reset the "last backup" record.
-- [ ] **Clear everything:** a full reset of this phone, back to the Welcome screen (profile, settings, data, backups).
+- [x] **Reset settings:** put Settings back to the defaults; leads, notes and cards stay.
+- [x] **Restore:** restore from a backup file (exists today; check it is easy to find and works from the new menu).
+- [x] **Clear data:** remove all leads, notes, cards, voice notes and Review drafts from this phone; offer a backup first.
+- [x] **Clear backups:** remove saved backup files and the backup folder link, and reset the "last backup" record.
+- [x] **Clear everything:** a full reset of this phone, back to the Welcome screen (profile, settings, data, backups).
 
 ### Setup and Settings redesign (asked 2026-12-18)
-- [ ] **Setup tab:** make it more modern, attractive, useful and interactive (not just a plain list).
-- [ ] **Settings screen:** the current structure does not work for the owner; regroup it into clear sections, each one folding open and shut (expandable), and agree the new grouping with the owner before building.
+- [x] **Setup tab:** make it more modern, attractive, useful and interactive (not just a plain list).
+- [x] **Settings screen:** the current structure does not work for the owner; regroup it into clear sections, each one folding open and shut (expandable), and agree the new grouping with the owner before building.
 
 ### Profile (asked 2026-12-18)
-- [ ] **Delete profile:** a "Delete profile" button in Setup › Profile, with a confirm step. It clears name, email, phone, role and team and goes back to the Welcome screen; leads stay (their Created By / Updated By history is kept). Offer a choice to also clear all data (links to "Clear everything" above).
+- [x] **Delete profile:** a "Delete profile" button in Setup › Profile, with a confirm step. It clears name, email, phone, role and team and goes back to the Welcome screen; leads stay (their Created By / Updated By history is kept). Offer a choice to also clear all data (links to "Clear everything" above).
 
 ### Voice recordings (asked 2026-12-18)
-- [ ] **Play anywhere:** each voice recording plays (play/pause, seek, length) in the lead view and in lead edit.
-- [ ] **Save the text:** the transcript and a short summary are saved with the lead, under Notes (one note per recording, linked to it).
-- [ ] **Languages:** transcribe Hindi, Hinglish (Hindi and English mixed) and English; detect the language by itself, show it on the note, and allow a manual pick.
+- [x] **Play anywhere:** each voice recording plays (play/pause, seek, length) in the lead view and in lead edit.
+- [x] **Save the text:** the transcript and a short summary are saved with the lead, under Notes (one note per recording, linked to it).
+- [x] **Languages:** transcribe Hindi, Hinglish (Hindi and English mixed) and English; detect the language by itself, show it on the note, and allow a manual pick.
 
 ### Home screen (asked 2026-12-18)
 - [x] **Install panel on top** (done, also on the Welcome screen): show the "Install BCS" panel at the top of Home, above the stats, until the app is installed or "Not now" is tapped.
 
 ### Merge Card Scanner (main) and Image Sorter (optional) into BCS (asked 2026-12-18)
 Source files: `../card_scanner_v8_0.html` (main) and `../image_sorter_v1_16_3.html` (optional). Do not change them; study them only when this item starts.
-- [ ] **Study:** list every Card Scanner feature, and the Image Sorter features worth taking; agree the list before building.
+- [x] **Study:** list every Card Scanner feature, and the Image Sorter features worth taking; agree the list before building.
 - [ ] **All Card Scanner features in BCS.** Today the flow is: export a Zoho Cliq channel (messages + card photos) → upload the zip to Card Scanner → it reads the cards and builds master files, a summary and a zip, plus many advanced features. In BCS, users share the same details inside the app instead of Cliq, and BCS does all that processing.
 - [ ] **Image Sorter features as options:** each one can be turned on or off, both for the whole app (Settings) and by each user.
 - [ ] **End result:** review, then put everything into the Zoho CRM **Leads** module:
@@ -39,6 +39,21 @@ Source files: `../card_scanner_v8_0.html` (main) and `../image_sorter_v1_16_3.ht
 - [ ] **Team offline, nearby:** 5–10 users with BCS at the same place, no internet. A lead added on one phone shows up on the others. (Linked-phone sync exists today; check it holds for 5–10 phones and covers everything.)
 - [ ] **Team reports:** dashboard and summary across all linked phones, such as leads by user, by day and by quality.
 - [ ] **Accuracy:** card reading must match Claude's card scanner artifact / Claude vision. Download and bundle whatever models are needed so it works offline; measure accuracy on real cards before and after.
+
+### Card Scanner merge: agreed scope (2026-12-18)
+- [x] **Not needed:** Cliq ZIP import (leads are typed and cards captured in the app), Accounts matching (check live in Zoho; revisit with direct import).
+- [x] **State and country list** from Card Scanner (247 countries, ~3,900 states): country written the standard way, state checked, postcode moved out of State, state/city from the address, country from a known state.
+- [x] **Phones:** country code from the country printed on the card (Settings country only when the card has none), same number kept once, every change noted.
+- [x] **QR:** says what the QR filled in and where it differs from the printed card.
+- [x] **Checks from the scan** shown in Review/edit and on the lead (Card Scanner's "Suggestions").
+- [x] **Zoho CSV** in the Card Scanner template order with the fields this app has (Record Id, Lead Name, Created Time, Quality, Type of Association, Event Name, Personal LinkedIn, Note, Additional Phone).
+- [x] **Zoho attachments ZIP** (optional): Data/attachmentfile_attachmentfile.csv + Attachments/, Parent ID = Record Id.
+- [ ] **Lead Source → Status/Quality rules** held in Settings (Card Scanner's 21-source table, no hard-coded values).
+- [ ] **Reading quality close to Claude vision, offline.** Claude itself cannot run on a phone. Options to test on real cards: a bigger on-phone vision model in place of Florence-2, the Card Scanner prompt rules on the local reader, several people per photo, card / handwritten / badge type, handwritten note kept apart.
+- [ ] **Optional online reading** with an Anthropic API key (needs a paid API account, separate from a Claude plan). Only if the owner gets one.
+
+### Zoho web form push (asked 2026-12-18, plan only)
+- [ ] **Push leads to Zoho through a web form** of a custom module, in the background when online, optional. Full plan: `docs/plan-zoho-webform.md`. Do not build until asked.
 
 ### On hold (do nothing until asked)
 - `../card_scanner_v8_0.html` and `../image_sorter_v1_16_3.html`: keep as they are; read them only when the merge item above starts.

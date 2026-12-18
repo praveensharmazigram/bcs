@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/schema';
 // v0.6: import { exportCsv, exportXlsx, exportZip, shareOrDownload } from '../../services/export';
-import { exportCsv, exportXlsx, exportZip, exportZohoCsv, shareOrDownload } from '../../services/export';
+// v0.14: import { exportCsv, exportXlsx, exportZip, exportZohoCsv, shareOrDownload } from '../../services/export';
+import { exportCsv, exportXlsx, exportZip, exportZohoCsv, exportZohoAttachments, shareOrDownload } from '../../services/export';
 import { BUILTIN_COLS } from '../../services/export/columns';
 import { saveSettings, DEFAULT_EXPORT_COLUMNS } from '../../services/settings';
 import { go } from '../router';
@@ -27,13 +28,15 @@ export default function ExportScreen() {
     return all.filter((l) => (!event || l.eventName === event) && l.createdAt >= f && l.createdAt < t).sort((a, b) => a.createdAt - b.createdAt);
   }
   // v0.6: async function run(kind: 'csv' | 'xlsx' | 'zip') {
-  async function run(kind: 'csv' | 'xlsx' | 'zip' | 'zoho') {
+  // v0.14: async function run(kind: 'csv' | 'xlsx' | 'zip' | 'zoho') {
+  async function run(kind: 'csv' | 'xlsx' | 'zip' | 'zoho' | 'zatt') {
     setBusy(kind); setMsg('');
     try {
       const leads = await pick();
       if (!leads.length) { setMsg('No leads match these filters.'); return; }
       // v0.6: const f = kind === 'csv' ? await exportCsv(leads) : kind === 'xlsx' ? await exportXlsx(leads) : await exportZip(leads, { includeVoice: voice });
-      const f = kind === 'csv' ? await exportCsv(leads) : kind === 'xlsx' ? await exportXlsx(leads) : kind === 'zoho' ? await exportZohoCsv(leads) : await exportZip(leads, { includeVoice: voice });
+      // v0.14: const f = kind === 'csv' ? await exportCsv(leads) : kind === 'xlsx' ? await exportXlsx(leads) : kind === 'zoho' ? await exportZohoCsv(leads) : await exportZip(leads, { includeVoice: voice });
+      const f = kind === 'csv' ? await exportCsv(leads) : kind === 'xlsx' ? await exportXlsx(leads) : kind === 'zoho' ? await exportZohoCsv(leads) : kind === 'zatt' ? await exportZohoAttachments(leads) : await exportZip(leads, { includeVoice: voice });
       await shareOrDownload(f.name, f.blob);
       setMsg(`Exported ${leads.length} leads as ${f.name}`);
     } catch (e) { setMsg('Export failed: ' + (e as Error).message); } finally { setBusy(''); }
@@ -64,8 +67,12 @@ export default function ExportScreen() {
       {msg && <p className="muted">{msg}</p>}
       <div className="panel">
         <b>Zoho CRM</b>
-        <p className="muted small">A CSV whose column names match the Zoho CRM Leads module, for Leads &gt; Import. Notes and the summary go into Description; Lead ID, Lead Quality and your custom fields follow at the end to map or skip. It uses the filters above, not the column list below.</p>
+        {/* v0.14: <p className="muted small">A CSV whose column names match the Zoho CRM Leads module, for Leads &gt; Import. Notes and the summary go into Description; Lead ID, Lead Quality and your custom fields follow at the end to map or skip. It uses the filters above, not the column list below.</p> */}
+        <p className="muted small">A CSV laid out like the Card Scanner Zoho template: Record Id (the lead ID), Lead Name, Created Time, Quality, Type of Association, Event Name, Personal LinkedIn, Note and Description, then your custom fields. Dropdown values go out as typed. It uses the filters above, not the column list below.</p>
         <button className="btn" disabled={!!busy} onClick={() => run('zoho')}>{busy === 'zoho' ? 'Working…' : 'Zoho CRM Leads CSV'}</button>
+        {/* v0.15: optional, for moving the card photos into Zoho with the leads */}
+        <p className="muted small">Optional: the card photos for a Zoho data migration. Each photo is linked to its lead by Record Id.</p>
+        <button className="btn" disabled={!!busy} onClick={() => run('zatt')}>{busy === 'zatt' ? 'Working…' : 'Zoho attachments ZIP'}</button>
       </div>
       <h2>Columns</h2>
       <p className="muted small">Ticked columns export in this order.</p>

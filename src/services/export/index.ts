@@ -53,6 +53,36 @@ export async function exportZohoCsv(leads: Lead[], d: LeadDB = db) {
   return { name: `${base.replace(/^Leads_/, 'ZohoCRM_Leads_')}.csv`, blob: new Blob([toCsv(cols, rows)], { type: 'text/csv;charset=utf-8' }) };
 }
 
+/**
+ * v0.15: Zoho attachments ZIP (Card Scanner layout), the second half of a CRM migration:
+ *   Data/attachmentfile_attachmentfile.csv  Attachment ID, Parent ID, File Name
+ *   Attachments/<card photos>
+ * Parent ID is the lead ID, the same value as Record Id in the Zoho Leads CSV, so the two files line up.
+ */
+export async function exportZohoAttachments(leads: Lead[], d: LeadDB = db) {
+  const { rows, base } = await prepare(leads, d);
+  const zip = new JSZip();
+  const q = (v: string) => (/[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v);
+  const taken = new Set<string>();
+  const lines = [['Attachment ID', 'Parent ID', 'File Name']];
+  for (const r of rows) for (const c of [...r.cards].sort((a, b) => a.seq - b.seq)) {
+    // Attachments/ is flat: a repeated name gets a number rather than overwriting
+    let name = c.fileName;
+    if (taken.has(name.toLowerCase())) {
+      const dot = name.lastIndexOf('.'), stem = dot > 0 ? name.slice(0, dot) : name, tail = dot > 0 ? name.slice(dot) : '';
+      let n = 2; while (taken.has((stem + '_' + n + tail).toLowerCase())) n++;
+      name = stem + '_' + n + tail;
+    }
+    taken.add(name.toLowerCase());
+    zip.file('Attachments/' + name, c.blob);
+    lines.push([name, r.lead.leadId, name]);
+  }
+  // BOM so Excel and Zoho read the names as UTF-8
+  zip.file('Data/attachmentfile_attachmentfile.csv', '\ufeff' + lines.map((l) => l.map(q).join(',')).join('\r\n'));
+  const blob = await zip.generateAsync({ type: 'blob' });
+  return { name: `${base.replace(/^Leads_/, 'ZohoCRM_Attachments_')}.zip`, blob, count: lines.length - 1 };
+}
+
 export async function exportXlsx(leads: Lead[], d: LeadDB = db) {
   const { s, cols, rows, base } = await prepare(leads, d);
   const buf = await toXlsx(cols, rows, { picklists: await d.picklists.toArray(), dupLog: await d.dupLog.toArray(), orgName: s.orgName });

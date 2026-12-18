@@ -250,7 +250,14 @@ async function finish(d: Draft, imgs: { blob: Blob; side: Side }[], lines: OcrLi
     // v0.4: fields: mergeLeadFields(fromCodes, cardToLead(parsed, defaultCountry, 'ocr')),
     // v0.13: fields: mergeLeadFields(fromCodes, cardToLead(parsed, defaultCountry, engine === OCR_ENGINE ? 'ocr' : 'vlm')),
     // v0.14: the same reading is corrected the way you corrected it before
-    fields: (await applyFixes(mergeLeadFields(fromCodes, cardToLead(parsed, defaultCountry, engine === OCR_ENGINE ? 'ocr' : 'vlm')))).fields,
+    // v0.14: fields: (await applyFixes(mergeLeadFields(fromCodes, cardToLead(parsed, defaultCountry, engine === OCR_ENGINE ? 'ocr' : 'vlm')))).fields,
+    // v0.15: also say where the QR code and the printed card disagree (Card Scanner rule)
+    fields: await (async () => {
+      const fromCard = cardToLead(parsed, defaultCountry, engine === OCR_ENGINE ? 'ocr' : 'vlm');
+      const f = (await applyFixes(mergeLeadFields(fromCodes, fromCard))).fields;
+      const checks = [...qrChecks(fromCodes, fromCard), ...(fromCard.checks ?? [])];
+      return checks.length ? { ...f, checks } : f;
+    })(),
     unused: [...codeNotes, ...parsed.unused],
     // v0.4: engine: OCR_ENGINE,
     engine,
@@ -267,6 +274,30 @@ export async function findSameCard(dHash: string, selfDraftId?: string): Promise
     if (!hit && x.id !== selfDraftId && x.cards.some((c) => c.dHash && hamming(c.dHash, dHash) <= SAME_CARD_BITS)) hit = 'draft:' + x.id;
   });
   return hit;
+}
+
+/** v0.15: notes on what the QR code filled in and where it differs from the printed card (the QR value is used). */
+export function qrChecks(qr: Partial<Lead>, card: Partial<Lead>): string[] {
+  const notes: string[] = [];
+  const filled: string[] = [];
+  const same = (a?: string, b?: string) => (a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase();
+  const one = (label: string, q?: string, c?: string) => {
+    if (!q?.trim()) return;
+    if (!c?.trim()) filled.push(label);
+    else if (!same(q, c)) notes.push(`QR ${label.toLowerCase()} differs from the card: QR says '${q}', card says '${c}'`);
+  };
+  one('Name', qr.fullName, card.fullName);
+  one('Company', qr.company, card.company);
+  one('Title', qr.title, card.title);
+  one('LinkedIn', qr.linkedin, card.linkedin);
+  const newEmails = (qr.emails ?? []).filter((e) => !(card.emails ?? []).some((x) => same(x.value, e.value)));
+  if (newEmails.length) filled.push('Email');
+  const digits = (s: string) => s.replace(/\D/g, '').replace(/^0+/, '');
+  const newPhones = (qr.phones ?? []).filter((p) => !(card.phones ?? []).some((x) => digits(x.e164).endsWith(digits(p.e164)) || digits(p.e164).endsWith(digits(x.e164))));
+  if (newPhones.length) filled.push('Phone');
+  if ((qr.websites ?? []).some((w) => !(card.websites ?? []).includes(w))) filled.push('Website');
+  if (filled.length) notes.unshift('from the QR code: ' + filled.join(', ') + ' filled in');
+  return notes;
 }
 
 /** Fill gaps in `a` from `b` (a wins); contact lists are combined without duplicates. */

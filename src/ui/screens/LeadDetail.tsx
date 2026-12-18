@@ -1,4 +1,5 @@
 // Business Card Scanner (BCS) · © 2026 Praveen Sharma. All rights reserved.
+import { ScanChecks } from '../components/ScanChecks';
 import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/schema';
@@ -169,6 +170,7 @@ export default function LeadDetail({ leadId, tab = 'info', action }: { leadId: s
           </div>
         );
       })()}
+      <ScanChecks checks={lead.checks} onDismiss={() => void db.leads.update(lead.id, { checks: [] })} />
       {lead.missingFields.length > 0 && (
         <button className="alertbar" onClick={() => go('edit/' + encodeURIComponent(leadId))}>
           <Icon name="bolt" size={18} /> <span className="grow">Missing: <b>{lead.missingFields.map((f) => FIELD_LABELS[f] ?? f).join(', ')}</b></span> <span className="small">Fill now ›</span>
