@@ -1,0 +1,78 @@
+// Business Card Scanner (BCS) · © 2026 Praveen Sharma. All rights reserved.
+/**
+ * v0.11 Profile: who uses this phone. The name is written on every lead, note, voice note and card photo you add
+ * or change (Created By / Updated By in exports and the lead's History tab), so a team can see who did what.
+ * Email, phone and role stay on this phone; they are not sent to linked phones.
+ */
+import { useEffect, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../../db/schema';
+import { getSettings, saveSettings, actor } from '../../services/settings';
+import type { Settings } from '../../db/types';
+import { go } from '../router';
+import Avatar from '../components/Avatar';
+import Icon from '../components/Icon';
+
+export default function Profile() {
+  const [s, setS] = useState<Settings>();
+  const [saved, setSaved] = useState(false);
+  useEffect(() => { void getSettings().then(setS); }, []);
+  const me = s ? actor(s) : '';
+  const mine = useLiveQuery(async () => {
+    if (!me) return { added: 0, changed: 0, notes: 0, cards: 0, voice: 0 };
+    const leads = await db.leads.where('deleted').equals(0).toArray();
+    return {
+      added: leads.filter((l) => l.createdBy === me).length,
+      changed: leads.filter((l) => l.updatedBy === me && l.createdBy !== me).length,
+      notes: await db.notes.filter((n) => n.createdBy === me).count(),
+      cards: await db.cards.filter((c) => c.createdBy === me).count(),
+      voice: await db.voice.filter((v) => v.createdBy === me).count()
+    };
+  }, [me], { added: 0, changed: 0, notes: 0, cards: 0, voice: 0 });
+  if (!s) return <div className="screen"><p className="muted mono">&gt; loading profile…</p></div>;
+
+  const up = (patch: Partial<Settings>) => { setS({ ...s, ...patch }); setSaved(false); };
+  const field = (k: keyof Settings, label: string, type = 'text', hint?: string) => (
+    <label className="field"><span>{label}{hint && <small> · {hint}</small>}</span>
+      <input type={type} value={String(s[k] ?? '')} onChange={(e) => up({ [k]: e.target.value } as Partial<Settings>)} /></label>
+  );
+
+  return (
+    <div className="screen">
+      <button className="link back" onClick={() => go('more')}>‹ Menu</button>
+      <p className="path">bcs://profile</p>
+      <h1>Profile</h1>
+
+      <section className="hero-card">
+        <div className="hc-top">
+          <Avatar id={s.deviceCode} name={s.userName || s.deviceName} size={60} />
+          <div className="grow">
+            <h3 className="hc-name">{s.userName || 'Add your name'}</h3>
+            <p className="hc-sub">{[s.userRole, s.userTeam || s.orgName].filter(Boolean).join(' · ') || 'Your role and team'}</p>
+            <p className="hc-by mono">{s.deviceName || 'this phone'} · {s.deviceCode}</p>
+          </div>
+        </div>
+      </section>
+
+      <div className="stats three">
+        <div className="stat"><b className="stat-n">{mine.added}</b><span className="stat-l">Leads you added</span></div>
+        <div className="stat"><b className="stat-n">{mine.changed}</b><span className="stat-l">Others' leads you updated</span></div>
+        <div className="stat"><b className="stat-n">{mine.notes + mine.voice + mine.cards}</b><span className="stat-l">Notes, voice and cards</span></div>
+      </div>
+
+      <div className="group">
+        <h3 className="gh">About you</h3>
+        {field('userName', 'Name', 'text', 'shown on everything you add or change')}
+        {field('userEmail', 'Email', 'email')}
+        {field('userPhone', 'Phone', 'tel')}
+        {field('userRole', 'Role', 'text', 'for example Sales Manager')}
+        {field('userTeam', 'Team', 'text', 'for example North region')}
+        {field('deviceName', 'Phone name', 'text', 'how teammates see this phone')}
+      </div>
+      <p className="muted small"><Icon name="team" size={14} className="inline-ic" /> Your name travels with your leads to linked phones, so everyone sees who added or changed what. Email, phone, role and team stay on this phone.</p>
+      <button className="btn primary wide" onClick={async () => { await saveSettings({ userName: s.userName.trim(), userEmail: s.userEmail?.trim(), userPhone: s.userPhone?.trim(), userRole: s.userRole?.trim(), userTeam: s.userTeam?.trim(), deviceName: s.deviceName.trim() }); setSaved(true); }}>
+        {saved ? 'Saved ✓' : 'Save profile'}
+      </button>
+    </div>
+  );
+}

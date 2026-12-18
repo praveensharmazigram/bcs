@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <!-- v0.9: <meta name="theme-color" content="#111827" /> -->
+  <meta name="theme-color" content="#05080a" />
+  <meta name="apple-mobile-web-app-title" content="BCS" />
+  <meta name="application-name" content="BCS" />
+  <!-- v0.14: author and copyright -->
+  <meta name="author" content="Praveen Sharma" />
+  <meta name="copyright" content="© 2026 Praveen Sharma. All rights reserved." />
+  <meta name="description" content="Business Card Scanner (BCS) by Praveen Sharma: scan business cards, QR codes, notes and voice notes into leads, fully offline." />
+  <link rel="icon" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <!-- v0.5: <title>Offline Lead Capture</title> -->
+  <title>Business Card Scanner (BCS)</title>
+  <!-- v0.14: iPhone opens BCS full screen once added to the home screen -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="format-detection" content="telephone=no" />
+  <!-- v0.14: the opening screen, drawn before the app's code loads, in the chosen theme's colours -->
+  <style>
+    #splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--sp-bg);color:var(--sp-tx);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;transition:opacity .38s ease,transform .38s ease;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+    #splash.out{opacity:0;transform:scale(1.04);pointer-events:none}
+    #splash[data-t=neon]{--sp-bg:#05080a;--sp-tx:#d6ffe9;--sp-ac:#00ff9c;--sp-mu:#5fa58a;background-image:linear-gradient(rgba(0,255,156,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,156,.06) 1px,transparent 1px);background-size:22px 22px}
+    #splash[data-t=dark]{--sp-bg:#0f1115;--sp-tx:#e8eaf0;--sp-ac:#7aa2ff;--sp-mu:#8a90a0}
+    #splash[data-t=light]{--sp-bg:#f6f7fb;--sp-tx:#151821;--sp-ac:#3157d5;--sp-mu:#646b7a}
+    #splash svg{width:132px;height:132px;overflow:visible}
+    #splash .sp-card{fill:none;stroke:var(--sp-ac);stroke-width:3;stroke-dasharray:330;stroke-dashoffset:330;animation:sp-draw 1s ease forwards}
+    #splash .sp-corner{fill:none;stroke:var(--sp-ac);stroke-width:4;stroke-linecap:round;opacity:0;animation:sp-in .3s .75s forwards}
+    #splash .sp-txt{fill:var(--sp-tx);font:700 22px ui-monospace,Menlo,monospace;letter-spacing:2px;opacity:0;animation:sp-in .4s .55s forwards}
+    #splash .sp-line{fill:var(--sp-ac);opacity:.75;animation:sp-scan 1.6s .9s ease-in-out infinite}
+    #splash .sp-eye{fill:var(--sp-ac);transform-box:fill-box;transform-origin:center;animation:sp-blink 3.2s 1.2s infinite}
+    #splash .sp-name{font-size:15px;letter-spacing:1px;min-height:1.3em;white-space:nowrap;overflow:hidden;border-right:2px solid var(--sp-ac);width:0;animation:sp-type 1.1s .5s steps(21) forwards,sp-caret .7s step-end infinite}
+    #splash .sp-sub{font-size:12px;color:var(--sp-mu);opacity:0;animation:sp-in .4s 1.4s forwards}
+    #splash .sp-hint{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));font-size:11px;color:var(--sp-mu);opacity:0;animation:sp-in .4s 2.2s forwards}
+    #splash.pop svg{animation:sp-pop .45s ease}
+    @keyframes sp-draw{to{stroke-dashoffset:0}}
+    @keyframes sp-in{to{opacity:1}}
+    @keyframes sp-scan{0%{transform:translateY(0)}50%{transform:translateY(58px)}100%{transform:translateY(0)}}
+    @keyframes sp-blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+    @keyframes sp-type{to{width:21ch}}
+    @keyframes sp-caret{50%{border-color:transparent}}
+    @keyframes sp-pop{40%{transform:scale(1.12) rotate(-4deg)}100%{transform:none}}
+    @media (prefers-reduced-motion:reduce){#splash *{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}
+  </style>
+</head>
+<body>
+  <div id="splash" data-t="neon" role="status" aria-label="Business Card Scanner is starting">
+    <svg viewBox="0 0 120 90" aria-hidden="true">
+      <rect class="sp-card" x="6" y="10" width="108" height="70" rx="10" />
+      <path class="sp-corner" d="M2 22V6h16M102 6h16v16M118 68v16h-16M18 84H2V68" />
+      <text class="sp-txt" x="60" y="53" text-anchor="middle">BCS</text>
+      <rect class="sp-line" x="12" y="14" width="96" height="2" rx="1" />
+      <circle class="sp-eye" cx="96" cy="24" r="3" />
+    </svg>
+    <div class="sp-name">Business Card Scanner</div>
+    <div class="sp-sub" id="sp-sub">works offline · your data stays on this phone</div>
+    <div class="sp-hint">tap the card · © 2026 Praveen Sharma</div>
+  </div>
+  <script>
+    (function () {
+      // v0.14: var el = document.getElementById('splash'), t = 'neon';
+      // v0.15: the app opens in Light until a theme is picked
+      var el = document.getElementById('splash'), t = 'light';
+      try { var l = JSON.parse(localStorage.getItem('bcs.look') || '{}'); if (l.picked && l.theme) t = l.theme === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : l.theme; } catch (e) {}
+      // v0.14: if (t !== 'dark' && t !== 'light') t = 'neon';
+      if (t !== 'dark' && t !== 'neon') t = 'light';
+      el.setAttribute('data-t', t);
+      var lines = ['reading cards, no internet needed', 'your leads stay on this phone', 'Bit says hi 👋', 'scan · note · follow up'], i = 0;
+      el.addEventListener('click', function () { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); var s = document.getElementById('sp-sub'); s.textContent = lines[i++ % lines.length]; s.style.opacity = 1; });
+      window.__bcsSplashAt = Date.now();
+      // never stays more than 9 s, so a start-up problem is always visible
+      setTimeout(function () { if (el.parentNode) { el.classList.add('out'); setTimeout(function () { el.remove(); }, 420); } }, 9000);
+    })();
+  </script>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

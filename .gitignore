@@ -1,0 +1,37 @@
+# Business Card Scanner (BCS) · © 2026 Praveen Sharma. All rights reserved.
+
+# Installed packages and build output
+node_modules/
+dist/
+dist-demo/
+*.log
+
+# Copied from node_modules by scripts/copy-ort.mjs on every dev/build
+public/ort/
+public/ort-tf/
+
+# Private keys for phone testing over Wi-Fi: never upload
+.cert/
+
+# adb for USB phone testing (download from Google, not part of the app)
+tools/
+
+# Android build files
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/capacitor-cordova-android-plugins/
+*.keystore
+*.jks
+
+# Editor and system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.env
+.env.*

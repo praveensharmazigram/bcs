@@ -1,0 +1,192 @@
+// Business Card Scanner (BCS) · © 2026 Praveen Sharma. All rights reserved.
+/**
+ * v0.14 Reports: a dashboard of what was captured, with filters (period, event, teammate), key numbers,
+ * charts (leads per day; by quality, opportunity type, teammate, event or source, status), gaps to fill,
+ * duplicates, follow-ups found in notes, and export of the report or the filtered leads.
+ * Each chart is one series, in the theme's accent colour; hover or long-press a bar for its exact value,
+ * or switch to the table view.
+ */
+import { useEffect, useMemo, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../../db/schema';
+import type { Lead } from '../../db/types';
+import { go } from '../router';
+import { exportCsv, exportXlsx } from '../../services/export';
+import { downloadBlob } from '../../services/share';
+import { followUps, type FollowUpDue } from '../../services/alerts';
+import { FIELD_LABELS } from '../../services/missing';
+import { csvEscape } from '../../services/export/csv';
+import { toast } from '../toast';
+
+type Period = '7' | '30' | '90' | 'all';
+interface Bar { label: string; n: number; to?: string }
+const DAY = 86400000;
+const dayStart = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const who = (s?: string) => (s || 'unknown').replace(/\s*\(.*\)$/, '');
+
+function count(leads: Lead[], key: (l: Lead) => string | undefined, empty = 'Not set'): Bar[] {
+  const m = new Map<string, number>();
+  for (const l of leads) { const k = key(l)?.trim() || empty; m.set(k, (m.get(k) ?? 0) + 1); }
+  return [...m].map(([label, n]) => ({ label, n })).sort((a, b) => b.n - a.n);
+}
+
+/** Horizontal bars: one series, value labels in text colour, a title on each bar for the exact value. */
+function HBars({ title, bars, total, table, onPick }: { title: string; bars: Bar[]; total: number; table: boolean; onPick?: (b: Bar) => void }) {
+  const shown = bars.length > 8 ? [...bars.slice(0, 7), { label: `Other (${bars.length - 7})`, n: bars.slice(7).reduce((a, b) => a + b.n, 0) }] : bars;
+  const max = Math.max(1, ...shown.map((b) => b.n));
+  return (
+    <section className="rpt-card" aria-label={title}>
+      <h3>{title}</h3>
+      {!shown.length ? <p className="muted small">No leads in this view.</p> : table ? (
+        <table className="rpt-table"><thead><tr><th>{title.replace(/^By /, '')}</th><th>Leads</th><th>Share</th></tr></thead>
+          <tbody>{shown.map((b) => <tr key={b.label}><td>{b.label}</td><td>{b.n}</td><td>{total ? Math.round((b.n / total) * 100) : 0}%</td></tr>)}</tbody></table>
+      ) : (
+        <div className="hbars">
+          {shown.map((b) => (
+            <button key={b.label} className="hbar" onClick={() => onPick?.(b)} title={`${b.label}: ${b.n} lead${b.n === 1 ? '' : 's'} (${total ? Math.round((b.n / total) * 100) : 0}%)`}>
+              <span className="hbar-l">{b.label}</span>
+              <span className="hbar-track"><span className="hbar-fill" style={{ width: `${(b.n / max) * 100}%` }} /></span>
+              <span className="hbar-n">{b.n}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Leads per day: columns from the baseline, a hover title per day, axis labels in muted text. */
+function Days({ leads, from, to, table }: { leads: Lead[]; from: number; to: number; table: boolean }) {
+  const days: { t: number; n: number }[] = [];
+  for (let t = dayStart(from); t <= to; t += DAY) days.push({ t, n: 0 });
+  const idx = new Map(days.map((d, i) => [d.t, i]));
+  for (const l of leads) { const i = idx.get(dayStart(l.createdAt)); if (i !== undefined) days[i].n++; }
+  const max = Math.max(1, ...days.map((d) => d.n));
+  const W = 320, H = 120, gap = days.length > 40 ? 1 : 2, bw = Math.max(1, (W - gap * (days.length - 1)) / days.length);
+  const fmt = (t: number) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  const best = days.reduce((a, b) => (b.n > a.n ? b : a), days[0] ?? { t: 0, n: 0 });
+  return (
+    <section className="rpt-card" aria-label="Leads per day">
+      <h3>Leads per day</h3>
+      {table ? (
+        <table className="rpt-table"><thead><tr><th>Day</th><th>Leads</th></tr></thead><tbody>{days.filter((d) => d.n).reverse().map((d) => <tr key={d.t}><td>{fmt(d.t)}</td><td>{d.n}</td></tr>)}</tbody></table>
+      ) : (
+        <>
+          <svg className="days" viewBox={`0 0 ${W} ${H + 18}`} role="img" aria-label={`Leads per day, highest ${best.n} on ${fmt(best.t)}`}>
+            <line x1="0" x2={W} y1={H} y2={H} className="axis" />
+            {days.map((d, i) => {
+              const h = d.n ? Math.max(3, (d.n / max) * (H - 14)) : 0;
+              return (
+                <g key={d.t}>
+                  <rect x={i * (bw + gap)} y={0} width={bw} height={H} className="hit"><title>{`${fmt(d.t)}: ${d.n} lead${d.n === 1 ? '' : 's'}`}</title></rect>
+                  {h > 0 && <path className="col" d={`M${i * (bw + gap)},${H} v${-(h - Math.min(3, bw / 2))} q0,${-Math.min(3, bw / 2)} ${Math.min(3, bw / 2)},${-Math.min(3, bw / 2)} h${Math.max(0, bw - 2 * Math.min(3, bw / 2))} q${Math.min(3, bw / 2)},0 ${Math.min(3, bw / 2)},${Math.min(3, bw / 2)} V${H} z`}><title>{`${fmt(d.t)}: ${d.n} lead${d.n === 1 ? '' : 's'}`}</title></path>}
+                </g>
+              );
+            })}
+            {best.n > 0 && <text x={Math.min(W - 4, Math.max(4, idx.get(best.t)! * (bw + gap) + bw / 2))} y={Math.max(10, H - (best.n / max) * (H - 14) - 4)} textAnchor="middle" className="lbl">{best.n}</text>}
+            <text x="0" y={H + 14} className="tick">{fmt(days[0]?.t ?? from)}</text>
+            <text x={W} y={H + 14} textAnchor="end" className="tick">{fmt(days[days.length - 1]?.t ?? to)}</text>
+          </svg>
+        </>
+      )}
+    </section>
+  );
+}
+
+export default function Reports() {
+  const all = useLiveQuery(() => db.leads.where('deleted').equals(0).toArray(), [], [] as Lead[]);
+  const drafts = useLiveQuery(() => db.drafts.count(), [], 0);
+  const [period, setPeriod] = useState<Period>('30');
+  const [event, setEvent] = useState('');
+  const [mate, setMate] = useState('');
+  const [table, setTable] = useState(false);
+  const [fus, setFus] = useState<FollowUpDue[]>([]);
+  useEffect(() => { const t = new Date(); t.setDate(t.getDate() - 1); void followUps(t.toISOString().slice(0, 10)).then(setFus).catch(() => undefined); }, [all.length]);
+
+  const now = Date.now();
+  const from = period === 'all' ? Math.min(now, ...all.map((l) => l.createdAt)) : dayStart(now - (Number(period) - 1) * DAY);
+  const events = useMemo(() => [...new Set(all.map((l) => l.eventName).filter((x): x is string => !!x))].sort(), [all]);
+  const mates = useMemo(() => [...new Set(all.map((l) => who(l.createdBy)))].sort(), [all]);
+  const leads = useMemo(() => all.filter((l) => l.createdAt >= from && (!event || l.eventName === event) && (!mate || who(l.createdBy) === mate)), [all, from, event, mate]);
+  const prevFrom = from - (now - from), prev = period === 'all' ? 0 : all.filter((l) => l.createdAt >= prevFrom && l.createdAt < from && (!event || l.eventName === event) && (!mate || who(l.createdBy) === mate)).length;
+
+  const total = leads.length;
+  const quality = useLiveQuery(async () => (await db.picklists.get('leadQuality'))?.values ?? [], [], [] as string[]);
+  const top = quality[0];
+  const hot = top ? leads.filter((l) => l.leadQuality === top).length : 0;
+  const complete = leads.filter((l) => !l.missingFields.length).length;
+  const dups = leads.filter((l) => l.duplicateOf).length;
+  const gaps = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const l of leads) for (const f of l.missingFields) m.set(f, (m.get(f) ?? 0) + 1);
+    return [...m].map(([f, n]) => ({ label: (FIELD_LABELS as Record<string, string>)[f] ?? f, n })).sort((a, b) => b.n - a.n);
+  }, [leads]);
+  const byQuality = useMemo(() => { const b = count(leads, (l) => l.leadQuality); const o = new Map(quality.map((q, i) => [q, i])); return b.sort((x, y) => (o.get(x.label) ?? 99) - (o.get(y.label) ?? 99)); }, [leads, quality]);
+
+  async function exportReport() {
+    const rows: string[][] = [['Report', 'Group', 'Value', 'Leads']];
+    const add = (name: string, bars: Bar[]) => bars.forEach((b) => rows.push([name, name, b.label, String(b.n)]));
+    rows.push(['Summary', 'Period', period === 'all' ? 'All time' : `Last ${period} days`, String(total)]);
+    add('By quality', byQuality); add('By opportunity type', count(leads, (l) => l.opportunityType));
+    add('By teammate', count(leads, (l) => who(l.createdBy))); add('By event', count(leads, (l) => l.eventName, 'No event'));
+    add('By status', count(leads, (l) => l.status)); add('Missing details', gaps);
+    const csv = '\ufeff' + rows.map((r) => r.map(csvEscape).join(',')).join('\r\n');
+    downloadBlob(`BCS_report_${new Date().toISOString().slice(0, 10)}.csv`, new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    toast({ tone: 'ok', text: 'Report saved as CSV.' });
+  }
+  async function exportLeads(kind: 'csv' | 'xlsx') {
+    if (!leads.length) return;
+    const f = kind === 'csv' ? await exportCsv(leads) : await exportXlsx(leads);
+    downloadBlob(f.name, f.blob);
+    toast({ tone: 'ok', text: `${leads.length} leads saved as ${kind.toUpperCase()}.` });
+  }
+  const pick = (prefix: string) => (b: Bar) => { if (!b.label.startsWith('Other (') && b.label !== 'Not set') go('leads/' + prefix + encodeURIComponent(b.label)); };
+  const delta = period === 'all' ? null : total - prev;
+
+  return (
+    <div className="screen">
+      <p className="path">bcs://reports</p>
+      <h1>Reports</h1>
+      <div className="rpt-filters">
+        <div className="seg" role="group" aria-label="Period">
+          {(['7', '30', '90', 'all'] as Period[]).map((p) => <button key={p} className={period === p ? 'on' : ''} aria-pressed={period === p} onClick={() => setPeriod(p)}>{p === 'all' ? 'All' : p + 'd'}</button>)}
+        </div>
+        <select aria-label="Event" value={event} onChange={(e) => setEvent(e.target.value)}><option value="">All events</option>{events.map((e) => <option key={e}>{e}</option>)}</select>
+        <select aria-label="Teammate" value={mate} onChange={(e) => setMate(e.target.value)}><option value="">Everyone</option>{mates.map((m) => <option key={m}>{m}</option>)}</select>
+        <button className={'chip sm' + (table ? ' on' : '')} aria-pressed={table} onClick={() => setTable(!table)}>Table view</button>
+      </div>
+
+      <div className="kpis">
+        <div className="kpi"><span className="kpi-l">Leads</span><b className="kpi-n">{total}</b><small className="muted">{delta === null ? 'all time' : `${delta >= 0 ? '+' : ''}${delta} vs previous ${period}d`}</small></div>
+        <div className="kpi"><span className="kpi-l">{top || 'Top'} leads</span><b className="kpi-n">{hot}</b><small className="muted">{total ? Math.round((hot / total) * 100) : 0}% of leads</small></div>
+        <div className="kpi"><span className="kpi-l">Complete</span><b className="kpi-n">{total ? Math.round((complete / total) * 100) : 0}%</b><small className="muted">{total - complete} need details</small></div>
+        <div className="kpi"><span className="kpi-l">Duplicates</span><b className="kpi-n">{dups}</b><small className="muted">{drafts} scan{drafts === 1 ? '' : 's'} in Review</small></div>
+      </div>
+
+      <Days leads={leads} from={from} to={now} table={table} />
+      <HBars title="By quality" bars={byQuality} total={total} table={table} onPick={pick('q:')} />
+      <HBars title="By opportunity type" bars={count(leads, (l) => l.opportunityType)} total={total} table={table} />
+      <HBars title="By teammate" bars={count(leads, (l) => who(l.createdBy))} total={total} table={table} />
+      <HBars title="By event" bars={count(leads, (l) => l.eventName, 'No event')} total={total} table={table} />
+      <HBars title="By source" bars={count(leads, (l) => l.source, 'Not set')} total={total} table={table} />
+      <HBars title="By status" bars={count(leads, (l) => l.status)} total={total} table={table} />
+      <HBars title="Missing details" bars={gaps} total={total} table={table} onPick={() => go('leads/needs-info')} />
+
+      <section className="rpt-card" aria-label="Follow-ups">
+        <h3>Follow-ups from your notes</h3>
+        {!fus.length ? <p className="muted small">No dates found in notes from today on. Write things like “call back on Friday” and they show here.</p> : (
+          <ul className="fu-list">{fus.slice(0, 12).map((f, i) => <li key={i}><button className="link" onClick={() => go('lead/' + encodeURIComponent(f.leadId))}><b className="mono">{f.date}</b> {f.name}</button><small className="muted">{f.text}</small></li>)}</ul>
+        )}
+      </section>
+
+      <section className="rpt-card">
+        <h3>Export</h3>
+        <div className="btn-col">
+          <button className="btn wide" onClick={() => void exportReport()}>Save this report (CSV)</button>
+          <button className="btn wide" disabled={!total} onClick={() => void exportLeads('xlsx')}>Save these {total} leads (Excel)</button>
+          <button className="btn wide" disabled={!total} onClick={() => void exportLeads('csv')}>Save these {total} leads (CSV)</button>
+        </div>
+      </section>
+    </div>
+  );
+}

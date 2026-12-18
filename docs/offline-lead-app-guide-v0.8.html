@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+  <meta name="author" content="Praveen Sharma" />
+  <meta name="copyright" content="© 2026 Praveen Sharma. All rights reserved." />
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Business Card Scanner (BCS) — Guide v0.8</title>
+<style>
+  :root{--bg:#f7f8fa;--panel:#fff;--text:#1d2430;--muted:#5b6472;--accent:#2563eb;--border:#e3e6eb;--nav:#111827;--navtext:#d1d5db;--warn:#b45309;--ok:#15803d}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+  nav{position:fixed;top:0;left:0;bottom:0;width:250px;background:var(--nav);overflow-y:auto;padding:20px 0;z-index:20;transition:transform .2s}
+  nav h2{color:#fff;font-size:15px;margin:0 20px 14px;font-weight:600}
+  nav a{display:block;color:var(--navtext);text-decoration:none;padding:7px 20px;font-size:14px;border-left:3px solid transparent}
+  nav a:hover,nav a.active{background:#1f2937;color:#fff;border-left-color:var(--accent)}
+  main{margin-left:250px;padding:32px 40px;max-width:1000px}
+  section{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:22px 26px;margin-bottom:22px;scroll-margin-top:70px}
+  h1{font-size:26px;margin:0 0 6px}
+  h3{margin:0 0 10px;font-size:20px}
+  h4{margin:18px 0 6px;font-size:16px}
+  .sub{color:var(--muted);margin:0 0 22px}
+  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px}
+  th,td{border:1px solid var(--border);padding:7px 9px;text-align:left;vertical-align:top}
+  th{background:#f1f3f6}
+  code{background:#f1f3f6;padding:1px 5px;border-radius:4px;font-size:13px}
+  pre{background:#0f172a;color:#e2e8f0;padding:12px 14px;border-radius:8px;overflow-x:auto;font-size:13px}
+  .note{border-left:4px solid var(--warn);background:#fffbeb;padding:10px 14px;border-radius:6px;margin:10px 0}
+  .good{border-left:4px solid var(--ok);background:#f0fdf4;padding:10px 14px;border-radius:6px;margin:10px 0}
+  .toggle{display:none;position:fixed;top:12px;left:12px;z-index:30;background:var(--nav);color:#fff;border:0;border-radius:6px;padding:8px 12px;font-size:16px}
+  .overlay{display:none}
+  @media (max-width:820px){
+    nav{transform:translateX(-100%)}
+    nav.open{transform:none}
+    .toggle{display:block}
+    .overlay.show{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:10}
+    main{margin-left:0;padding:64px 14px 24px}
+    section{padding:18px}
+    table{display:block;overflow-x:auto}
+  }
+</style>
+</head>
+<body>
+<button class="toggle" onclick="toggleNav()" aria-label="Menu">☰ Menu</button>
+<div class="overlay" onclick="toggleNav()"></div>
+<nav id="nav">
+  <h2>BCS Guide v0.8</h2>
+  <a href="#overview">1. Overview</a>
+  <a href="#limits">2. What is possible offline</a>
+  <a href="#ai">3. On-device AI choices</a>
+  <a href="#capture">4. Ways to capture a lead</a>
+  <a href="#form">5. Lead form &amp; fields</a>
+  <a href="#missing">6. Missing info &amp; suggestions</a>
+  <a href="#ids">7. Lead IDs &amp; card names</a>
+  <a href="#format">8. Phone, email, website format</a>
+  <a href="#dups">9. Duplicate handling</a>
+  <a href="#collab">10. Working together offline</a>
+  <a href="#export">11. Export</a>
+  <a href="#screens">12. Screens</a>
+  <a href="#phases">13. Build phases</a>
+  <a href="#apk">14. Web app &amp; APK</a>
+  <a href="#questions">15. Decisions (defaults chosen)</a>
+  <a href="#cardsetup">16. Setting up card reading</a>
+  <a href="#qrcodes">17. QR codes and barcodes</a>
+  <a href="#voice">18. Voice notes</a>
+  <a href="#assist">19. Notes, summaries &amp; smart scan</a>
+  <a href="#team">20. Team work &amp; backup</a>
+  <a href="#zoho">21. Zoho CRM export</a>
+  <a href="#install">22. Install: web app &amp; APK</a>
+  <a href="#tested">23. What was tested</a>
+</nav>
+<main>
+  <h1>Business Card Scanner (BCS)</h1>
+  <p class="sub">Guide v0.8 · 18 December 2026 · All 8 phases built · Installable web app, Android APK project included</p>
+
+  <section id="overview">
+    <h3>1. Overview</h3>
+    <p>A mobile app for events and meetings that captures leads with no internet. You scan business cards (one, both sides, or many in one photo), handwritten notes and QR codes, record voice notes, and the app fills a lead form for you. Everything stays on the phone, duplicates are caught, several people can work on the same leads together, and everything exports to Excel, CSV and a ZIP of renamed card images.</p>
+    <div class="good"><b>Key idea:</b> capture never waits. Photos and voice notes save at once; reading and summarising happen in the background, and the lead updates when ready.</div>
+  </section>
+
+  <section id="limits">
+    <h3>2. What is possible offline</h3>
+    <table>
+      <tr><th>Wish</th><th>Offline answer</th></tr>
+      <!-- v0.13: earlier wording of this row named a specific cloud vision service; reworded in v0.14 -->
+      <tr><td>Cloud vision inside the app</td><td>Not possible. Cloud vision services run only on their providers' servers and cannot be downloaded. The app uses open models that run on the phone instead.</td></tr>
+      <tr><td>Better than plain OCR</td><td>Yes: PaddleOCR (strong printed-text reader) plus an optional on-device vision model that "understands" the card and handwriting, plus a smart rules engine that knows what a phone, email, title and company look like.</td></tr>
+      <tr><td>Handwriting</td><td>Clear handwriting reads fairly well with the vision model; messy writing needs your confirmation.</td></tr>
+      <tr><td>Voice to text + summary</td><td>Yes, Whisper runs on the phone; a small local language model writes the summary.</td></tr>
+      <tr><td>Team working together without internet</td><td>Yes, on the same Wi-Fi or phone hotspot, paired by scanning a QR code. Automatic nearby discovery (Bluetooth) comes with the APK.</td></tr>
+    </table>
+    <div class="note">AI models need a one-time download (about 120 MB to 1.5 GB depending on the profile you choose). After that, no internet is needed. Phones with WebGPU (most recent Android phones in Chrome) run them much faster.</div>
+  </section>
+
+  <section id="ai">
+    <h3>3. On-device AI choices</h3>
+    <table>
+      <tr><th>Job</th><th>Model / library</th><th>Size (approx.)</th><th>Notes</th></tr>
+      <tr><td>Read printed cards</td><td>PaddleOCR PP-OCRv5 mobile</td><td>~15–20 MB</td><td>Fast, accurate, runs in a background worker</td></tr>
+      <tr><td>Find and crop cards in a photo</td><td>OpenCV.js</td><td>~8 MB</td><td>Handles many cards in one photo and straightens them</td></tr>
+      <tr><td>Smart scan (handwriting, odd layouts)</td><td>Vision model via Transformers.js: GLM-OCR, Florence-2 or SmolVLM</td><td>250–650 MB</td><td>Optional download; best with WebGPU</td></tr>
+      <tr><td>Voice to text</td><td>Whisper tiny / base (multilingual)</td><td>30–80 MB</td><td>Handles Hindi and mixed speech; tiny for older phones</td></tr>
+      <tr><td>Summary &amp; field detection</td><td>Small LLM via WebLLM (0.5B–1.5B, Qwen/Gemma class)</td><td>400 MB–1 GB</td><td>Optional; rule-based fallback always works</td></tr>
+      <tr><td>QR / barcode scan</td><td>Built-in BarcodeDetector or zxing</td><td>&lt;2 MB</td><td>QR, EAN, UPC, Code128, DataMatrix, PDF417</td></tr>
+      <tr><td>QR / barcode create</td><td>qrcode + bwip-js</td><td>&lt;1 MB</td><td>vCard QR for a lead; barcode for Lead ID</td></tr>
+    </table>
+    <h4>Model profiles (you choose in Settings)</h4>
+    <table>
+      <tr><th>Profile</th><th>Download</th><th>What you get</th></tr>
+      <tr><td>Lite</td><td>~120 MB</td><td>Card reading, quick voice-to-text, rule-based summary</td></tr>
+      <tr><td>Standard</td><td>~450 MB</td><td>Better voice-to-text, AI summary and field detection</td></tr>
+      <tr><td>Max</td><td>~1–1.5 GB</td><td>Everything, including handwriting smart scan</td></tr>
+    </table>
+  </section>
+
+  <section id="capture">
+    <h3>4. Ways to capture a lead</h3>
+    <ul>
+      <li><b>Card scan:</b> auto-capture when the card is steady; Single, Front + Back, or Batch (many cards in one photo, each becomes its own lead).</li>
+      <li><b>Handwritten lead:</b> photo of a note or form; always shown for review.</li>
+      <li><b>QR / barcode:</b> a vCard QR fills the whole lead; a URL becomes the website; other text becomes a note.</li>
+      <li><b>Voice note:</b> record, auto-transcribe and auto-summary (each can be switched on or off).</li>
+      <li><b>Manual entry.</b></li>
+      <li><b>Add later:</b> every lead has + Note, + Voice, + Card image, + Field buttons.</li>
+    </ul>
+  </section>
+
+  <section id="form">
+    <h3>5. Lead form &amp; fields</h3>
+    <p>Standard fields: name, title, company, emails, phones, website, address, LinkedIn, lead quality, opportunity type, status, source, event, tags, summary, notes.</p>
+    <p><b>Your own fields:</b> add any field in Settings (text, number, date, dropdown, multi-select, checkbox, phone, email, URL), mark it required, set dropdown values, and give it keywords so the app can detect it from notes and voice.</p>
+    <p>Each field shows where its value came from (Scan, AI, QR, Voice, You) and how sure the app is.</p>
+  </section>
+
+  <section id="missing">
+    <h3>6. Missing info &amp; suggestions</h3>
+    <p>After each capture, a small panel lists missing details with up to three tap-to-fill suggestions. Examples:</p>
+    <ul>
+      <li>Company missing → suggested from the email domain (<code>ravi@acme.com</code> → Acme).</li>
+      <li>Lead quality missing → "Hot" suggested because the voice note says "budget approved, wants demo this week".</li>
+      <li>Event missing → the current event set in Settings.</li>
+    </ul>
+    <p>You can skip; the lead gets a "Needs info" tag and filter.</p>
+  </section>
+
+  <section id="ids">
+    <h3>7. Lead IDs &amp; card names</h3>
+    <p>Each phone gets a short device code, so IDs stay unique even when many phones work offline.</p>
+    <pre>Lead ID:   LD-261217-K7QX-0042        (prefix-date-device-number)
+Card file: LD-261217-K7QX-0042_Acme-Corp_Ravi-Kumar_C1F.jpg
+           (C1 = first card, F = front, B = back)
+Voice:     LD-261217-K7QX-0042_V1.webm</pre>
+    <p>The prefix and the naming pattern are editable in Settings. The export sheet has a <b>Card Files</b> column, so each image links to its lead row.</p>
+  </section>
+
+  <section id="format">
+    <h3>8. Phone, email, website format</h3>
+    <table>
+      <tr><th>Field</th><th>Saved as</th></tr>
+      <tr><td>Phone</td><td>International format (+91 98765 43210), type mobile/work/fax detected; default country from your phone's settings, editable</td></tr>
+      <tr><td>Email</td><td>Lowercase, validated, scan slips fixed (<code>(at)</code>, <code>,com</code>)</td></tr>
+      <tr><td>Website</td><td><code>https://acme.com</code> style, no trailing slash</td></tr>
+      <tr><td>Name</td><td>Proper case, split into first and last, Dr/Mr moved to prefix</td></tr>
+    </table>
+  </section>
+
+  <section id="dups">
+    <h3>9. Duplicate handling</h3>
+    <table>
+      <tr><th>Match</th><th>How detected</th><th>What happens</th></tr>
+      <tr><td>Exact</td><td>Same email or same phone</td><td>Blocked; open existing or merge</td></tr>
+      <tr><td>Strong</td><td>Very similar name + same company or website</td><td>Warning; merge, link or keep both</td></tr>
+      <tr><td>Possible</td><td>Similar name only</td><td>"Possible duplicate" badge</td></tr>
+      <tr><td>Same card again</td><td>Image fingerprint</td><td>Blocked; offer to add as an extra image</td></tr>
+    </table>
+    <p>Merge lets you pick each field. Cards, notes and voice notes from both are kept. Every action is logged on a Duplicates screen and in the export.</p>
+  </section>
+
+  <section id="collab">
+    <h3>10. Working together offline</h3>
+    <ol>
+      <li>One phone taps <b>Start session</b> and shows a QR code.</li>
+      <li>Each teammate on the same Wi-Fi or hotspot scans it, then the host scans their reply QR.</li>
+      <li>All phones now share the same leads live. Edits merge field by field: if two people change different fields, both changes are kept; if they change the same field, the later change wins.</li>
+      <li>You see who is viewing or editing a lead.</li>
+    </ol>
+    <p>Only small changes travel between phones; card photos sync when someone opens them, which keeps it fast. Backup option: share a sync file through any channel and import it on another phone.</p>
+  </section>
+
+  <section id="export">
+    <h3>11. Export</h3>
+    <ul>
+      <li><b>CSV:</b> opens cleanly in Excel (UTF-8), one row per lead.</li>
+      <li><b>Excel:</b> formatted header, frozen top row, filters, clickable emails and websites, dropdowns for quality and type, extra sheets for notes and duplicates.</li>
+      <li><b>ZIP:</b> the Excel and CSV files, a <code>cards/</code> folder with renamed card images, optional <code>voice/</code> folder, and a short README.</li>
+    </ul>
+    <p>Choose all leads, filtered leads or selected leads, and pick or reorder columns.</p>
+  </section>
+
+  <section id="screens">
+    <h3>12. Screens</h3>
+    <table>
+      <tr><th>Screen</th><th>Purpose</th></tr>
+      <tr><td>Capture hub</td><td>Scan, Batch, Voice, QR, Manual; current event; background job count</td></tr>
+      <tr><td>Camera</td><td>Card outline overlay, auto-capture, front/back</td></tr>
+      <tr><td>Review</td><td>Edit fields, source badges, missing panel, duplicate banner</td></tr>
+      <tr><td>Leads list</td><td>Search, filters, thumbnails, multi-select</td></tr>
+      <tr><td>Lead detail</td><td>Info, Cards, Notes, Voice, History tabs</td></tr>
+      <tr><td>Cards gallery</td><td>All card images, re-scan, move to another lead</td></tr>
+      <tr><td>Duplicates</td><td>Pairs and actions</td></tr>
+      <tr><td>QR &amp; Barcode</td><td>Scan and create</td><td>Built (v0.3)</td></tr>
+      <tr><td>Collaborate</td><td>Start or join a session</td></tr>
+      <tr><td>Export</td><td>Format, scope, columns</td></tr>
+      <tr><td>Settings</td><td>Org, ID prefix, country, dropdown values, custom fields, AI models, backup</td></tr>
+    </table>
+  </section>
+
+  <section id="phases">
+    <h3>13. Build phases</h3>
+    <table>
+      <tr><th>#</th><th>Phase</th><th>Result</th><th>Status</th></tr>
+      <tr><td>1</td><td>Core app</td><td>Offline shell, lead form, list, notes, duplicates, Excel/CSV/ZIP export</td><td>Built (v0.1)</td></tr>
+      <tr><td>2</td><td>Camera + card reading</td><td>Scan printed cards, batch, front/back, renamed images</td><td>Built (v0.2)</td></tr>
+      <tr><td>3</td><td>QR &amp; barcode</td><td>Scan and create</td><td>Built (v0.3)</td></tr>
+      <tr><td>4</td><td>Voice</td><td>Record, transcribe offline</td><td>Built (v0.4)</td></tr>
+      <tr><td>5</td><td>AI assist</td><td>Summaries, field detection, handwriting smart scan, suggestions</td><td>Built (v0.5)</td></tr>
+      <tr><td>6</td><td>Collaboration</td><td>Multi-phone sessions over Wi-Fi/hotspot</td><td>Built (v0.6)</td></tr>
+      <tr><td>7</td><td>Polish</td><td>Custom fields UI, backup/restore, speed, Zoho export</td><td>Built (v0.7)</td></tr>
+      <tr><td>8</td><td>APK</td><td>Android app project (Bluetooth discovery later)</td><td>Built (v0.8)</td></tr>
+    </table>
+  </section>
+
+  <section id="apk">
+    <h3>14. Web app &amp; APK</h3>
+    <p>The web app is built with Vite, React and TypeScript, so it can be hosted on any static HTTPS site and installed from the browser ("Add to Home screen"). Model files are hosted inside the app, not loaded from other sites.</p>
+    <p>For the APK, the same code is wrapped with Capacitor. That adds native camera, file saving, share sheet, and nearby-phone discovery without rewriting the app.</p>
+  </section>
+
+  <section id="questions">
+    <h3>15. Decisions (defaults chosen)</h3>
+    <p>So the build could continue, these defaults are in place. Each one can be changed in Settings, or tell me and I will change the default.</p>
+    <table>
+      <tr><th>Decision</th><th>Default chosen</th></tr>
+      <tr><td>Fields that must be filled</td><td>Full name, company, and an email or a phone number</td></tr>
+      <tr><td>Opportunity type values</td><td>New Business, Partnership, Upsell, Renewal, Vendor, Other</td></tr>
+      <tr><td>Languages</td><td>Cards: English (Latin script), which is what the card reader is trained for. Voice notes: a multilingual speech model, so English, Hindi and mixed Hinglish all work</td></tr>
+      <tr><td>Cards in one batch photo</td><td>Up to 6</td></tr>
+      <tr><td>Zoho CRM import columns</td><td>Yes: an extra export preset that uses Zoho CRM Leads column names, planned for phase 7</td></tr>
+    </table>
+  </section>
+  <section id="cardsetup">
+    <h3>16. Setting up card reading</h3>
+    <p>The card reader runs on the phone, so it is downloaded once (about 45 MB) and then works with no network.</p>
+    <ol>
+      <li>Open the app while online, go to <b>More &gt; Settings &gt; AI models</b> and tap <b>Download</b>.</li>
+      <li>On the Capture screen, use <b>Scan cards</b>, <b>Front + back</b> or <b>Batch scan</b>. Hold the card steady and the photo is taken by itself.</li>
+      <li>You can keep scanning. Cards are read in the background and wait under <b>Review</b>.</li>
+      <li>Open each scan, check the filled fields, add quality, type and notes, then save. Card images are renamed with the lead ID.</li>
+    </ol>
+    <p>Photos taken before the download are kept and read as soon as the reader is ready. If your own site should serve the model files itself, run <code>npm run fetch-models</code> before building.</p>
+  </section>
+  <section id="qrcodes">
+    <h3>17. QR codes and barcodes</h3>
+    <p>Reading codes needs no download and works offline from the first visit.</p>
+    <table>
+      <tr><th>What you scan</th><th>What happens</th></tr>
+      <tr><td>Contact QR (vCard, MECARD), email, phone or LinkedIn link</td><td>A new lead waits in Review with the details filled in</td></tr>
+      <tr><td>A business card that has a QR code on it</td><td>The QR details are used first, and the card reading fills the rest</td></tr>
+      <tr><td>Product barcode, website link, plain text</td><td>Kept in Review as a note you can add to a lead</td></tr>
+      <tr><td>Wi-Fi QR code</td><td>Only the network name is kept; the password is never copied</td></tr>
+    </table>
+    <p>To make codes: each lead has a <b>QR</b> tab with a contact QR code (any phone camera can save it) and a barcode of the lead ID. <b>More &gt; QR &amp; barcode maker</b> makes a QR code, Code 128, EAN-13, UPC-A, Code 39, Data Matrix or PDF417 from any text, with Download and Share.</p>
+  </section>
+  <section id="voice">
+    <h3>18. Voice notes</h3>
+    <p>Voice notes are turned into text on the phone. The speech model is downloaded once in <b>Settings &gt; AI models</b>; the Model profile decides which size is used.</p>
+    <table>
+      <tr><th>Profile</th><th>Speech model</th><th>Download</th></tr>
+      <tr><td>Lite</td><td>Whisper tiny, fastest</td><td>about 45 MB</td></tr>
+      <tr><td>Standard</td><td>Whisper base, more accurate</td><td>about 80 MB</td></tr>
+      <tr><td>Max</td><td>Whisper small, most accurate, slower</td><td>about 250 MB</td></tr>
+    </table>
+    <ul>
+      <li><b>Language:</b> detect automatically, English, Hindi, or "any language, written in English" (useful for Hinglish notes you want in English).</li>
+      <li><b>Auto-transcribe on:</b> new voice notes are transcribed in the background. Off: tap <b>Transcribe</b> on the lead's Voice tab.</li>
+      <li>Transcripts can be edited, and each one is also saved as a note, so it appears in Excel, CSV and ZIP exports.</li>
+      <li>Summaries and filling lead fields from what was said: see section 19.</li>
+    </ul>
+  </section>
+  <section id="assist">
+    <h3>19. Notes, summaries &amp; smart scan</h3>
+    <p>The app reads every note and voice transcript of a lead and looks for details: email, phone, website, company, title, lead quality, opportunity type, source, status, follow-up date, and your custom fields (through their detection keywords in Settings).</p>
+    <ul>
+      <li><b>Sure matches</b> fill empty fields by themselves. A small badge shows where each value came from (card, QR, note, voice).</li>
+      <li><b>Less sure matches</b> appear as suggestions on the lead, with Accept and Dismiss.</li>
+      <li><b>Missing required fields</b> are asked for in a popup before saving, with suggestions.</li>
+      <li><b>Summary:</b> with "Auto-generate summary" on, each lead gets a short summary. With the summary model downloaded (about 480 MB) it is written by a small on-phone language model; otherwise the key sentences are picked out.</li>
+      <li><b>Smart scan</b> (optional, about 270 MB) reads handwriting and difficult cards. By default it runs only when the card reader is unsure.</li>
+    </ul>
+    <p>All of these are switched on or off in <b>Settings &gt; AI features</b> and downloaded in <b>Settings &gt; AI models</b>.</p>
+  </section>
+  <section id="team">
+    <h3>20. Team work &amp; backup</h3>
+    <ol>
+      <li>Everyone joins the same Wi-Fi or one phone's hotspot. No internet is needed.</li>
+      <li>On the host phone open <b>More &gt; Team and backup</b>, enter your name and tap <b>Host</b>. An invite QR appears.</li>
+      <li>A teammate taps <b>Join</b>, scans the invite and shows a reply QR. The host scans it. Repeat for each teammate.</li>
+      <li>Leads, notes, card photos and voice notes now flow between the phones. A banner on a lead shows who else is viewing or editing it.</li>
+    </ol>
+    <p>If the camera cannot read a code, each code can also be copied and pasted. The host passes changes on to every guest, so all phones stay the same.</p>
+    <p><b>Sync file:</b> the same screen exports a ZIP of everything on the phone. Import it on another phone to merge, or keep it as a backup and import it to restore.</p>
+    <div class="note"><b>Known limit:</b> removing a custom field or a dropdown value on one phone does not remove it on linked phones.</div>
+  </section>
+  <section id="zoho">
+    <h3>21. Zoho CRM export</h3>
+    <p><b>Export &gt; Zoho CRM CSV</b> makes a file with Zoho CRM Leads column names (First Name, Last Name, Company, Email, Phone, Mobile, Lead Source, Lead Status, Street, City, Description and so on), ready for the Leads import wizard.</p>
+    <ul>
+      <li>Lead Source and Lead Status are mapped to Zoho's standard values (for example Event to Trade Show, New to Not Contacted).</li>
+      <li>Description holds the summary, notes and event.</li>
+      <li>Custom fields come after the standard columns; map them in Zoho's import screen.</li>
+    </ul>
+  </section>
+  <section id="install">
+    <h3>22. Install: web app &amp; APK</h3>
+    <table>
+      <tr><th>Goal</th><th>Steps</th></tr>
+      <tr><td>Run on a computer</td><td><code>npm install</code>, then <code>npm run dev</code>. Open the printed address.</td></tr>
+      <tr><td>Test on a phone (same Wi-Fi)</td><td><code>npm run phone</code>, install the test certificate from the printed page once, then open the printed HTTPS link.</td></tr>
+      <tr><td>Web app on a website</td><td><code>npm run build</code>, upload the <code>dist</code> folder to any HTTPS host. Open the address once online and "Add to Home screen".</td></tr>
+      <tr><td>Android APK (Android Studio)</td><td><code>npm install</code>, <code>npm run apk:sync</code>, <code>npm run apk:open</code>, then Build &gt; Build APK.</td></tr>
+    </table>
+    <p>The first time, open the app online and download the models you want in Settings &gt; AI models. After that everything works offline.</p>
+  </section>
+  <section id="tested">
+    <h3>23. What was tested</h3>
+    <table>
+      <tr><th>Checked on the build machine</th><th>Still needs a real phone</th></tr>
+      <tr><td>52 automated tests (formatting, IDs, duplicates, exports incl. Zoho, QR parsing, note detection, sync merge and sync file, regression tests). TypeScript check clean. Production build and offline service worker. Code review pass with 12 issues fixed.</td>
+          <td>Camera and auto-capture, card reading accuracy, model downloads (blocked from the build machine), voice transcription, summaries, two or more phones pairing over a hotspot, APK build and install.</td></tr>
+    </table>
+  </section>
+</main>
+<script>
+  function toggleNav(){document.getElementById('nav').classList.toggle('open');document.querySelector('.overlay').classList.toggle('show')}
+  document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',()=>{if(window.innerWidth<=820)toggleNav()}));
+  const links=[...document.querySelectorAll('nav a')];
+  const obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){links.forEach(l=>l.classList.toggle('active',l.getAttribute('href')==='#'+e.target.id))}}),{rootMargin:'-40% 0px -55% 0px'});
+  document.querySelectorAll('section').forEach(s=>obs.observe(s));
+</script>
+<p style="text-align:center;color:#888;font-size:12px;margin:24px 0">Business Card Scanner (BCS) · © 2026 Praveen Sharma. All rights reserved.</p>
+</body>
+</html>

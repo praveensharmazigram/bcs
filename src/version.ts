@@ -1,0 +1,10 @@
+// Business Card Scanner (BCS) · © 2026 Praveen Sharma. All rights reserved.
+/** v0.11: the app version, shown in the Menu and written into exports. */
+// v0.11: export const APP_VERSION = '0.11';
+// v0.12: export const APP_VERSION = '0.12';
+// v0.13: export const APP_VERSION = '0.13';
+// v0.14: export const APP_VERSION = '0.14';
+export const APP_VERSION = '0.15';
+/** v0.14: the app's author and copyright, shown in the app, its pages and the files it makes */
+export const APP_AUTHOR = 'Praveen Sharma';
+export const APP_COPYRIGHT = `© ${new Date().getFullYear() > 2026 ? '2026–' + new Date().getFullYear() : '2026'} ${APP_AUTHOR}`;

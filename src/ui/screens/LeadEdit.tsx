@@ -1,0 +1,459 @@
+// Business Card Scanner (BCS) · © 2026 Praveen Sharma. All rights reserved.
+import type { ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../../db/schema';
+import type { Lead, CustomFieldDef, Settings, Draft } from '../../db/types';
+import { emptyLead, saveLead, getLead, addNote, addCard, addVoice, mergeLeads, renameCards, logDup } from '../../db/repos/leads';
+import { normalizeEmail, normalizePhone, normalizeWebsite, splitName, properCase, normalizeCompany, computeKeys } from '../../services/normalize';
+import { missingFields, suggestionsFor, FIELD_LABELS } from '../../services/missing';
+import type { DupMatch } from '../../services/dup';
+import { pendingMedia } from '../pending';
+import { go } from '../router';
+import { ImgBlob } from '../components/MediaThumb';
+// v0.5: AI assist
+import { detectFromText, showValue, type Detection, type DetectContext } from '../../parse/noteDetector';
+import { detectContext, leadNotesText, newSuggestions, applyDetection, autoFill } from '../../services/assist';
+import NoteSuggestions from '../components/NoteSuggestions';
+import { SourceBadge } from '../components/Badge';
+import PresenceBanner from '../components/PresenceBanner';
+// v0.13: answers from the quick step after the scan
+import { draftVoice } from '../../services/followUp';
+import { learnFromLead, useLearned, topValues, topPhrases } from '../../services/learn';
+import { fieldLive } from '../../sync/lists'; // v0.15: removed custom fields are kept only as markers
+
+type Texts = { emailsText: string; phonesText: string; webText: string };
+
+// v0.1: export default function LeadEdit({ leadId }: { leadId?: string }) {
+export default function LeadEdit({ leadId, draftId }: { leadId?: string; draftId?: string }) {
+  const settings = useLiveQuery(() => db.settings.get('settings'));
+  const picklists = useLiveQuery(() => db.picklists.toArray(), [], []);
+  const defs = useLiveQuery(() => db.fieldDefs.toArray().then((a) => a.filter(fieldLive)), [], []);
+  const [lead, setLead] = useState<Lead>(emptyLead());
+  const [emailsText, setEmailsText] = useState('');
+  const [phonesText, setPhonesText] = useState('');
+  const [webText, setWebText] = useState('');
+  const [note, setNote] = useState('');
+  const learnedData = useLearned(); // v0.14: suggestions from how you fill leads
+  const [dups, setDups] = useState<DupMatch[] | null>(null);
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const pending = useMemo(() => pendingMedia.get(), []);
+  // v0.2: a scanned card from the Review inbox pre-fills the form
+  const [draft, setDraft] = useState<Draft | null>(null);
+  // v0.5: details found in the note, the scan's leftover text and the lead's saved notes
+  const [ctx, setCtx] = useState<DetectContext | null>(null);
+  const [savedNotes, setSavedNotes] = useState<string[]>([]);
+  const [base, setBase] = useState<{ lead: Lead; texts: Texts } | null>(null);
+  const [askMissing, setAskMissing] = useState(false);
+  const [askedMissing, setAskedMissing] = useState(false);
+  useEffect(() => { void detectContext().then(setCtx); }, [settings, defs, picklists]);
+  useEffect(() => { if (leadId) void leadNotesText(leadId).then(setSavedNotes); }, [leadId]);
+
+  useEffect(() => {
+    if (!draftId) return;
+    db.drafts.get(draftId).then((d) => {
+      if (!d) return;
+      setDraft(d);
+      const f = d.fields ?? {};
+      // v0.12: setLead((l) => ({ ...l, ...f, fieldSources: { ...l.fieldSources, ...(f.fieldSources ?? {}) } }));
+      // v0.13: quality, type and the note given right after the scan fill the form; what was skipped becomes a reminder
+      const fu = d.followUp;
+      const picked: Partial<Lead> = {};
+      if (fu?.quality) picked.leadQuality = fu.quality;
+      if (fu?.type) picked.opportunityType = fu.type;
+      setLead((l) => ({
+        ...l, ...f, ...picked,
+        ...(fu ? { followSkip: fu.skipped ?? ['note', 'voice', 'quality', 'type'] } : {}),
+        fieldSources: { ...l.fieldSources, ...(f.fieldSources ?? {}), ...Object.fromEntries(Object.keys(picked).map((k) => [k, { from: 'manual' as const }])) }
+      }));
+      if (fu?.note) setNote((n) => n || fu.note || '');
+      setEmailsText((f.emails ?? []).map((e) => e.value).join(', '));
+      setPhonesText((f.phones ?? []).map((p) => p.display + (p.ext ? ` x${p.ext}` : '')).join(', '));
+      setWebText((f.websites ?? []).join(', '));
+    });
+  }, [draftId]);
+
+  useEffect(() => {
+    if (!leadId) return;
+    getLead(leadId).then((l) => {
+      if (!l) return;
+      setLead(l);
+      // v0.6: remember what was loaded, so saving only writes the fields this user changed
+      setBase({ lead: l, texts: { emailsText: l.emails.map((e) => e.value).join(', '), phonesText: l.phones.map((p) => p.display + (p.ext ? ` x${p.ext}` : '')).join(', '), webText: l.websites.join(', ') } });
+      setEmailsText(l.emails.map((e) => e.value).join(', '));
+      setPhonesText(l.phones.map((p) => p.display + (p.ext ? ` x${p.ext}` : '')).join(', '));
+      setWebText(l.websites.join(', '));
+    });
+  }, [leadId]);
+
+  // v0.7: typing in a contact box marks that field as typed by the user
+  const markManual = (k: string) => setLead((l) => (l.fieldSources[k]?.from === 'manual' ? l : { ...l, fieldSources: { ...l.fieldSources, [k]: { from: 'manual' as const } } }));
+  const set = (patch: Partial<Lead>) => setLead((l) => ({ ...l, ...patch, fieldSources: { ...l.fieldSources, ...Object.fromEntries(Object.keys(patch).map((k) => [k, { from: 'manual' as const }])) } }));
+
+  /** Parse the free-text contact boxes into normalized values. */
+  // v0.5: function collect(base: Lead, s: Settings): Lead {
+  function collect(base: Lead, s: Settings, texts: Texts = { emailsText, phonesText, webText }): Lead {
+    const { emailsText, phonesText, webText } = texts;
+    const emails = emailsText.split(/[\s,;]+/).map(normalizeEmail).filter((e): e is string => !!e);
+    const phones = phonesText.split(/[,;\n]+/).map((p) => normalizePhone(p, s.defaultCountry)).filter((p): p is NonNullable<typeof p> => !!p);
+    const websites = webText.split(/[\s,;]+/).map(normalizeWebsite).filter((w): w is string => !!w);
+    const nm = splitName(base.fullName ?? '');
+    return {
+      ...base,
+      ...nm,
+      prefix: nm.prefix ?? base.prefix,
+      title: base.title ? properCase(base.title) : base.title,
+      company: base.company ? normalizeCompany(base.company) : base.company,
+      emails: [...new Set(emails)].map((value, i) => ({ value, primary: i === 0 })),
+      phones: phones.filter((p, i, a) => a.findIndex((x) => x.e164 === p.e164) === i).map((p, i) => ({ ...p, primary: i === 0 })),
+      websites: [...new Set(websites)],
+      linkedin: base.linkedin ? normalizeWebsite(base.linkedin) ?? base.linkedin : base.linkedin
+    };
+  }
+
+  const live = useMemo(() => (settings ? computeKeys(collect(lead, settings)) : lead), [lead, emailsText, phonesText, webText, settings]);
+  const missing = settings ? missingFields(live, settings, defs) : [];
+  const dets = useMemo<Detection[]>(
+    () => (ctx ? detectFromText([note, ...(draft?.unused ?? []), ...savedNotes].filter(Boolean).join('\n'), ctx) : []),
+    [ctx, note, draft, savedNotes]
+  );
+  const sugs = useMemo(() => [...newSuggestions(live, dets), ...dets.filter((d) => d.field.startsWith('fact.'))], [live, dets]);
+
+  /** Put suggestions into the form. Contact details go into their text boxes so they can still be edited. */
+  function applyToForm(ds: Detection[]) {
+    const country = settings?.defaultCountry ?? '';
+    const add = (cur: string, vals: string[]) => [cur.trim(), ...vals.filter((v) => !cur.includes(v))].filter(Boolean).join(', ');
+    let l = lead;
+    for (const d of ds) {
+      const vals = (Array.isArray(d.value) ? d.value : [d.value]).map(String);
+      if (d.field === 'emails') setEmailsText((t) => add(t, vals));
+      else if (d.field === 'phones') setPhonesText((t) => add(t, vals));
+      else if (d.field === 'websites') setWebText((t) => add(t, vals));
+      else l = applyDetection(l, d, 'suggestion', country);
+    }
+    setLead(l);
+  }
+  const sugFor = (field: string) => dets.filter((d) => d.field === field || (field === 'contact' && (d.field === 'emails' || d.field === 'phones')));
+
+  async function attachPending(id: string) {
+    const p = pendingMedia.take();
+    for (const c of p.cards) await addCard(id, c.blob, c.side);
+    for (const v of p.voice) await addVoice(id, v.blob, v.durationSec);
+    // v0.2: cards and voice from a scan draft; the draft is removed once it is saved
+    if (draft) {
+      for (const c of draft.cards) await addCard(id, c.blob, c.side, { thumb: c.thumb, ocrText: c.ocrText, dHash: c.dHash, scanEngine: draft.engine });
+      // v0.12: for (const v of draft.voice ?? []) await addVoice(id, v.blob, v.durationSec);
+      // v0.13: read the draft again, so a voice note finished (or cut short) after the form opened is kept too
+      const fresh = (await db.drafts.get(draft.id)) ?? draft;
+      for (const v of draftVoice(fresh)) await addVoice(id, v.blob, v.durationSec);
+      await db.drafts.delete(draft.id);
+      setDraft(null);
+    }
+  }
+
+  /** v0.6: a teammate may have changed this lead while it was open. Put only this user's changes on top of the newest copy. */
+  async function changesOnLatest(s: Settings): Promise<Lead> {
+    const mine = collect(lead, s);
+    if (!leadId || !base) return mine;
+    const latest = await getLead(leadId);
+    if (!latest) return mine;
+    const before = collect(base.lead, s, base.texts);
+    const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+    const out: Lead = { ...latest };
+    const o = out as unknown as Record<string, unknown>, m = mine as unknown as Record<string, unknown>, b = before as unknown as Record<string, unknown>;
+    for (const k of Object.keys({ ...m, ...b })) {
+      // v0.6: if (k === 'customFields' || k === 'fieldSources' || k === 'clocks' || k === 'updatedAt' || k === 'updatedBy') continue;
+      if (k === 'customFields' || k === 'address' || k === 'fieldSources' || k === 'clocks' || k === 'updatedAt' || k === 'updatedBy') continue;
+      if (!same(m[k], b[k])) o[k] = m[k];
+    }
+    const cf = { ...latest.customFields };
+    for (const k of Object.keys({ ...mine.customFields, ...before.customFields })) if (!same(mine.customFields[k], before.customFields[k])) cf[k] = mine.customFields[k];
+    out.customFields = cf;
+    // v0.7: the address part by part, so a teammate's change to another part is kept
+    const ad: Record<string, unknown> = { ...(latest.address ?? {}) };
+    const ma = (mine.address ?? {}) as Record<string, unknown>, ba = (before.address ?? {}) as Record<string, unknown>;
+    for (const k of Object.keys({ ...ma, ...ba })) if (!same(ma[k], ba[k])) ad[k] = ma[k];
+    out.address = ad as Lead['address'];
+    const fs = { ...latest.fieldSources };
+    for (const k of Object.keys(mine.fieldSources)) if (!same(mine.fieldSources[k], before.fieldSources[k])) fs[k] = mine.fieldSources[k];
+    out.fieldSources = fs;
+    return out;
+  }
+
+  async function save(force = false) {
+    if (!settings) return;
+    // v0.5: ask once about missing details, with suggestions, before saving
+    if (!force && missing.length && !askedMissing) { setAskMissing(true); setAskedMissing(true); return; }
+    setAskMissing(false);
+    setBusy(true); setMsg('');
+    const scanned = draft?.fields; // v0.14: what the scan read, to learn from your fixes
+    try {
+      // v0.5: const draft = collect(lead, settings);
+      const draft = await changesOnLatest(settings);
+      const res = await saveLead(draft, { force });
+      if (res.status === 'duplicate') {
+        setDups(res.matches);
+        return;
+      }
+      const id = res.lead.leadId;
+      if (!leadId) await attachPending(id);
+      else await renameCards(id);
+      if (note.trim()) await addNote(id, note);
+      void learnFromLead(res.lead, scanned, note).catch(() => undefined); // v0.14: personalisation on this phone
+      for (const m of res.possible) await logDup(id, m.lead.leadId, 'weak', m.score, 'kept-both');
+      await autoFill(id, 'note').catch(() => undefined); // v0.5: summary and any confident details from the notes
+      go('lead/' + encodeURIComponent(id));
+    } catch (e) {
+      setMsg(String((e as Error).message ?? e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function mergeInto(existing: DupMatch) {
+    if (!settings) return;
+    setBusy(true);
+    try {
+      if (leadId) {
+        await mergeLeads(existing.lead.leadId, leadId);
+      } else {
+        const res = await saveLead(collect(lead, settings), { force: true });
+        if (res.status !== 'saved') return;
+        await attachPending(res.lead.leadId);
+        if (note.trim()) await addNote(res.lead.leadId, note);
+        await mergeLeads(existing.lead.leadId, res.lead.leadId);
+      }
+      go('lead/' + encodeURIComponent(existing.lead.leadId));
+    } finally { setBusy(false); }
+  }
+
+  async function openExisting(m: DupMatch) {
+    await logDup(m.lead.leadId, '(new capture)', m.type, m.score, 'blocked');
+    // keep captured media: attach to the existing lead so nothing is lost
+    await attachPending(m.lead.leadId);
+    if (note.trim()) await addNote(m.lead.leadId, note);
+    go('lead/' + encodeURIComponent(m.lead.leadId));
+  }
+
+  const pl = (key: string) => picklists.find((p) => p.key === key)?.values ?? [];
+  const recent: Record<string, string[]> = {};
+
+  function fillSuggestion(field: string, v: string) {
+    if (field === 'websites') setWebText((t) => (t ? t + ', ' : '') + v);
+    else if (field === 'country' || field === 'city') set({ address: { ...lead.address, [field]: v } });
+    else if (field.startsWith('cf.')) set({ customFields: { ...lead.customFields, [field.slice(3)]: v } });
+    else set({ [field]: v } as Partial<Lead>);
+  }
+
+  return (
+    <div className="screen form">
+      <div className="topbar">
+        {/* v0.10: <button className="link" onClick={() => history.back()}>‹ Back</button> */}
+        <button className="link back" onClick={() => history.back()}>‹ Back</button>
+        <h1>{leadId ? 'Edit lead' : 'New lead'}</h1>
+        <button className="btn primary" disabled={busy} onClick={() => save(false)}>Save</button>
+      </div>
+      {leadId && <p className="muted mono">{leadId}</p>}
+      {leadId && <PresenceBanner leadId={leadId} editing />}
+
+      {!leadId && (pending.cards.length > 0 || pending.voice.length > 0) && (
+        <div className="panel">
+          <b>Captured</b>
+          <div className="thumbs">
+            {pending.cards.map((c, i) => <ImgBlob key={i} blob={c.blob} alt={`Card ${c.side}`} className="thumb" />)}
+          </div>
+          {pending.voice.length > 0 && <p className="muted">{pending.voice.length} voice note(s) will be attached.</p>}
+        </div>
+      )}
+
+      {draft && (
+        <div className="panel">
+          {/* v0.2: <b>Scanned card</b> <span className="muted small">· the fields below were filled from the photo; please check them</span> */}
+          <b>{draft.kind === 'qr' ? 'Scanned code' : 'Scanned card'}</b> <span className="muted small">· the fields below were filled from the {draft.kind === 'qr' ? 'code' : 'photo'}; please check them</span>
+          <div className="thumbs">
+            {draft.cards.map((c, i) => <ImgBlob key={i} blob={c.thumb ?? c.blob} alt={`Card ${c.side}`} className="thumb" />)}
+          </div>
+          {draft.error && <p className="bad small">{draft.error}</p>}
+          {draft.cards.some((c) => c.sameAsLeadId && !c.sameAsLeadId.startsWith('draft:')) && (
+            <p className="warn-text small">This photo looks like a card already saved on{' '}
+              {[...new Set(draft.cards.map((c) => c.sameAsLeadId).filter((x): x is string => !!x && !x.startsWith('draft:')))].map((x) => (
+                <a key={x} href={'#/lead/' + encodeURIComponent(x)}>{x} </a>
+              ))}
+            </p>
+          )}
+          {!!draft.unused?.length && (
+            <>
+              {/* v0.2: <p className="muted small">Other text on the card (tap to add to the note):</p> */}
+              <p className="muted small">Other text {draft.kind === 'qr' ? 'in the code' : 'on the card'} (tap to add to the note):</p>
+              <div className="chips">
+                {draft.unused.map((u, i) => <button key={i} className="chip" onClick={() => setNote((n) => (n ? n + '\n' : '') + u)}>{u}</button>)}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      <NoteSuggestions dets={sugs} defs={defs} onApply={applyToForm} title="Found in your notes" />
+
+      {missing.length > 0 && settings && (
+        <div className="panel warn">
+          <b>{missing.length} detail{missing.length > 1 ? 's' : ''} missing</b>
+          {missing.map((f) => {
+            const sug = suggestionsFor(f, live, settings, recent);
+            return (
+              <div key={f} className="missrow">
+                <span>{FIELD_LABELS[f] ?? defs.find((d) => 'cf.' + d.key === f)?.label ?? f}</span>
+                {sug.map((s) => <button key={s} className="chip" onClick={() => fillSuggestion(f, s)}>{s}</button>)}
+              </div>
+            );
+          })}
+          <small className="muted">You can still save; the lead gets a "Needs info" tag.</small>
+        </div>
+      )}
+
+      <Field label="Full name" src={lead.fieldSources.fullName?.from}><input value={lead.fullName ?? ''} onChange={(e) => set({ fullName: e.target.value })} autoComplete="off" /></Field>
+      <Field label="Title" src={lead.fieldSources.title?.from}><input list="learn-title" value={lead.title ?? ''} onChange={(e) => set({ title: e.target.value })} /></Field>
+      <Field label="Company" src={lead.fieldSources.company?.from}><input list="learn-company" value={lead.company ?? ''} onChange={(e) => set({ company: e.target.value })} /></Field>
+      <Field label="Email(s)" src={lead.fieldSources.emails?.from} hint="Separate with commas"><input inputMode="email" value={emailsText} onChange={(e) => { setEmailsText(e.target.value); markManual('emails'); }} /></Field>
+      <Preview items={live.emails.map((e) => e.value)} />
+      <Field label="Phone(s)" src={lead.fieldSources.phones?.from} hint={`Separate with commas · default country ${settings?.defaultCountry || 'not set'}`}><input inputMode="tel" value={phonesText} onChange={(e) => { setPhonesText(e.target.value); markManual('phones'); }} /></Field>
+      <Preview items={live.phones.map((p) => `${p.display} (${p.type})`)} />
+      <Field label="Website" src={lead.fieldSources.websites?.from}><input inputMode="url" value={webText} onChange={(e) => { setWebText(e.target.value); markManual('websites'); }} /></Field>
+      <Preview items={live.websites} />
+      <Field label="LinkedIn" src={lead.fieldSources.linkedin?.from}><input inputMode="url" value={lead.linkedin ?? ''} onChange={(e) => set({ linkedin: e.target.value })} /></Field>
+      <div className="grid3">
+        <Field label="City"><input value={lead.address?.city ?? ''} onChange={(e) => set({ address: { ...lead.address, city: e.target.value } })} /></Field>
+        <Field label="State"><input value={lead.address?.state ?? ''} onChange={(e) => set({ address: { ...lead.address, state: e.target.value } })} /></Field>
+        <Field label="Country"><input value={lead.address?.country ?? ''} onChange={(e) => set({ address: { ...lead.address, country: e.target.value } })} /></Field>
+      </div>
+
+      <div className="grid2">
+        <Pick label="Lead quality" value={lead.leadQuality} options={pl('leadQuality')} onChange={(v) => set({ leadQuality: v })} />
+        <Pick label="Opportunity type" value={lead.opportunityType} options={pl('opportunityType')} onChange={(v) => set({ opportunityType: v })} />
+        <Pick label="Status" value={lead.status} options={pl('status')} onChange={(v) => set({ status: v })} />
+        <Pick label="Source" value={lead.source} options={pl('source')} onChange={(v) => set({ source: v })} />
+      </div>
+      <Field label="Event"><input list="learn-event" value={lead.eventName ?? (leadId ? '' : settings?.currentEvent ?? '')} onChange={(e) => set({ eventName: e.target.value })} /></Field>
+      <Field label="Tags" hint="Comma separated"><input value={lead.tags.join(', ')} onChange={(e) => set({ tags: e.target.value.split(',').map((t) => t.trim()).filter(Boolean) })} /></Field>
+
+      {defs.map((d) => <CustomInput key={d.key} def={d} value={lead.customFields[d.key]} onChange={(v) => set({ customFields: { ...lead.customFields, [d.key]: v } })} />)}
+
+      <Field label="Summary"><textarea rows={3} value={lead.summary ?? ''} onChange={(e) => set({ summary: e.target.value })} /></Field>
+      <Field label={leadId ? 'Add a note' : 'Note'}><textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+      {/* v0.14: your common phrases and values, learned on this phone */}
+      {topPhrases(learnedData, note).length > 0 && (
+        <div className="chips learn-chips">{topPhrases(learnedData, note).map((p) => <button key={p} type="button" className="chip sm" onClick={() => setNote((n) => (n.trim() ? n.trim() + (/[.!?]$/.test(n.trim()) ? ' ' : '. ') : '') + p)}>+ {p}</button>)}</div>
+      )}
+      <datalist id="learn-title">{topValues(learnedData, 'title', 12).map((v) => <option key={v} value={v} />)}</datalist>
+      <datalist id="learn-company">{topValues(learnedData, 'company', 12).map((v) => <option key={v} value={v} />)}</datalist>
+      <datalist id="learn-event">{topValues(learnedData, 'eventName', 8).map((v) => <option key={v} value={v} />)}</datalist>
+      {msg && <p className="err">{msg}</p>}
+      <button className="btn primary wide" disabled={busy} onClick={() => save(false)}>Save lead</button>
+
+      {askMissing && settings && (
+        <div className="sheet-bg" onClick={() => setAskMissing(false)}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()}>
+            <h2>A few details are missing</h2>
+            {missing.map((f) => {
+              const sug = [...sugFor(f).map((d) => ({ label: showValue(d.value), apply: () => applyToForm([d]) })),
+                ...suggestionsFor(f, live, settings, recent).map((v) => ({ label: v, apply: () => fillSuggestion(f, v) }))];
+              return (
+                <div key={f} className="missrow">
+                  <span>{FIELD_LABELS[f] ?? defs.find((d) => 'cf.' + d.key === f)?.label ?? f}</span>
+                  {sug.length ? sug.slice(0, 4).map((x) => <button key={x.label} className="chip" onClick={x.apply}>{x.label}</button>) : <span className="muted small">no suggestion</span>}
+                </div>
+              );
+            })}
+            <div className="actions">
+              <button className="btn" onClick={() => setAskMissing(false)}>Fill them in</button>
+              <button className="btn primary" disabled={busy} onClick={() => save(false)}>Save anyway</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {dups && (
+        <div className="sheet-bg" onClick={() => setDups(null)}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()}>
+            <h2>Possible duplicate</h2>
+            {dups.map((m) => (
+              <div key={m.lead.id} className="dupcard">
+                <div><b>{m.lead.fullName || '(no name)'}</b> · {m.lead.company}</div>
+                <div className="muted small">{m.lead.leadId} · {m.reason} · {m.type}</div>
+                <div className="actions">
+                  <button className="btn" onClick={() => openExisting(m)}>Open existing</button>
+                  <button className="btn primary" onClick={() => mergeInto(m)}>Merge into it</button>
+                </div>
+              </div>
+            ))}
+            {(settings?.duplicateMode !== 'block' || !dups.some((d) => d.type === 'exact')) && (
+              <button className="btn wide" onClick={() => { setDups(null); save(true); }}>Save as separate lead</button>
+            )}
+            {settings?.duplicateMode === 'block' && dups.some((d) => d.type === 'exact') && (
+              <p className="muted small">Exact duplicates are blocked (Settings → Duplicate mode).</p>
+            )}
+            <button className="link" onClick={() => setDups(null)}>Cancel</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// v0.6: function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+// v0.7: src shows where a value came from (Scan, QR, Voice, AI…) until the user types over it
+function Field({ label, hint, src, children }: { label: string; hint?: string; src?: string; children: ReactNode }) {
+  return (
+    <label className="field">
+      {/* v0.6: <span>{label}{hint && <small> · {hint}</small>}</span> */}
+      <span>{label}{hint && <small> · {hint}</small>} <SourceBadge from={src} /></span>
+      {children}
+    </label>
+  );
+}
+
+function Preview({ items }: { items: string[] }) {
+  if (!items.length) return null;
+  return <div className="preview">{items.map((i) => <span key={i} className="chip ok">{i}</span>)}</div>;
+}
+
+function Pick({ label, value, options, onChange }: { label: string; value?: string; options: string[]; onChange: (v: string) => void }) {
+  return (
+    <Field label={label}>
+      <select value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
+        <option value="">—</option>
+        {options.map((o) => <option key={o}>{o}</option>)}
+        {value && !options.includes(value) && <option>{value}</option>}
+      </select>
+    </Field>
+  );
+}
+
+function CustomInput({ def, value, onChange }: { def: CustomFieldDef; value: unknown; onChange: (v: unknown) => void }) {
+  const v = value as string | undefined;
+  switch (def.type) {
+    case 'picklist':
+      return <Pick label={def.label} value={v} options={def.options ?? []} onChange={onChange} />;
+    case 'multiselect': {
+      const arr = Array.isArray(value) ? (value as string[]) : [];
+      return (
+        <Field label={def.label}>
+          <div className="chips">
+            {(def.options ?? []).map((o) => (
+              <button type="button" key={o} className={'chip ' + (arr.includes(o) ? 'on' : '')} onClick={() => onChange(arr.includes(o) ? arr.filter((x) => x !== o) : [...arr, o])}>{o}</button>
+            ))}
+          </div>
+        </Field>
+      );
+    }
+    case 'checkbox':
+      return <label className="check"><input type="checkbox" checked={!!value} onChange={(e) => onChange(e.target.checked)} /> {def.label}</label>;
+    case 'number':
+      return <Field label={def.label}><input type="number" value={v ?? ''} onChange={(e) => onChange(e.target.value === '' ? '' : Number(e.target.value))} /></Field>;
+    case 'date':
+      return <Field label={def.label}><input type="date" value={v ?? ''} onChange={(e) => onChange(e.target.value)} /></Field>;
+    default:
+      return <Field label={def.label}><input type={def.type === 'email' ? 'email' : def.type === 'url' ? 'url' : def.type === 'phone' ? 'tel' : 'text'} value={v ?? ''} onChange={(e) => onChange(e.target.value)} /></Field>;
+  }
+}

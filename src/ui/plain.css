@@ -1,0 +1,69 @@
+/* Business Card Scanner (BCS) · © 2026 Praveen Sharma. All rights reserved. */
+/*
+ * v0.12: the clean Light and Dark themes. Same layout as every theme; this file only sets plain colours and
+ * takes away the Neon Grid extras (grid background, scan lines, glow, blinking caret, "//" labels, terminal type).
+ * Loaded after shell.css. Lead IDs and other codes keep a monospace font so they stay easy to read.
+ */
+:root[data-bcs-theme=light]{
+  color-scheme:light;
+  --a-rgb:37,99,235;--c-rgb:2,132,199;
+  --bg:#f4f6f9;--card:#ffffff;--card-solid:#ffffff;--sheet:#ffffff;
+  --text:#1f2937;--head:#0f172a;--muted:#64748b;--ph:#94a3b8;--line:rgba(15,23,42,.08);--line-2:rgba(15,23,42,.16);
+  --accent:#2563eb;--accent-2:#1d4ed8;--on-accent:#ffffff;--cyan:#0284c7;
+  --glow:0 1px 2px rgba(15,23,42,.06),0 4px 14px rgba(15,23,42,.06);--glow-text:none;
+  --warn:#b45309;--warn-bg:#fffbeb;--ok:#16a34a;--danger:#dc2626;--hot:#e11d48;--violet:#7c3aed;
+  --nav:rgba(255,255,255,.96);--nav-off:#64748b;--field:#ffffff;--img:#e2e8f0;--scan:transparent;--grid:transparent;
+  --mono:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+:root[data-bcs-theme=dark]{
+  color-scheme:dark;
+  --a-rgb:96,165,250;--c-rgb:56,189,248;
+  --bg:#101318;--card:#181c23;--card-solid:#181c23;--sheet:#1b2029;
+  --text:#e5e7eb;--head:#f8fafc;--muted:#94a3b8;--ph:#64748b;--line:rgba(255,255,255,.08);--line-2:rgba(255,255,255,.16);
+  --accent:#60a5fa;--accent-2:#3b82f6;--on-accent:#0b1220;--cyan:#38bdf8;
+  --glow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.25);--glow-text:none;
+  --warn:#fbbf24;--warn-bg:rgba(251,191,36,.1);--ok:#4ade80;--danger:#f87171;--hot:#fb7185;--violet:#c4b5fd;
+  --nav:rgba(22,26,33,.96);--nav-off:#94a3b8;--field:#12161c;--img:#0f1318;--scan:transparent;--grid:transparent;
+  --mono:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+
+/* no grid, glow spots or scan lines */
+:root[data-bcs-style=plain] body,:root[data-bcs-style=plain] html{background:var(--bg)}
+:root[data-bcs-style=plain] body::before,:root[data-bcs-style=plain] body::after{display:none}
+
+/* ordinary headings, no caret or "//" */
+:root[data-bcs-style=plain] h1{letter-spacing:-.02em;text-shadow:none}
+:root[data-bcs-style=plain] h1::after,:root[data-bcs-style=plain] .brand::before{content:none}
+:root[data-bcs-style=plain] h2{text-transform:none;letter-spacing:0;font-size:15px;font-weight:650;color:var(--head)}
+:root[data-bcs-style=plain] h2::before{content:none}
+:root[data-bcs-style=plain] .path::before{content:none}
+:root[data-bcs-style=plain] .screen>.path,:root[data-bcs-style=plain] .dash-head .path{display:none}
+:root[data-bcs-style=plain] .gh,:root[data-bcs-style=plain] .qe-l{text-transform:none;letter-spacing:0}
+
+/* codes stay monospace */
+:root[data-bcs-style=plain] .mono,:root[data-bcs-style=plain] figcaption,:root[data-bcs-style=plain] textarea.code,
+:root[data-bcs-style=plain] .lc-id,:root[data-bcs-style=plain] .topbar2 .path{font-family:ui-monospace,"Roboto Mono",Menlo,Consolas,monospace}
+
+/* calm surfaces: solid cards with a soft shadow, no neon */
+:root[data-bcs-style=plain] .panel,:root[data-bcs-style=plain] .row,:root[data-bcs-style=plain] .note,
+:root[data-bcs-style=plain] .stat,:root[data-bcs-style=plain] .hero-card,:root[data-bcs-style=plain] .lc,
+:root[data-bcs-style=plain] .mgroup,:root[data-bcs-style=plain] .me,:root[data-bcs-style=plain] .feed,
+:root[data-bcs-style=plain] .help-sec,:root[data-bcs-style=plain] .way{background:var(--card-solid);box-shadow:var(--glow)}
+:root[data-bcs-style=plain] .stat::before,:root[data-bcs-style=plain] .hero-card::after,
+:root[data-bcs-style=plain] .tile::before,:root[data-bcs-style=plain] .tile::after{display:none}
+:root[data-bcs-style=plain] .tile .big,:root[data-bcs-style=plain] .tabs button.on,
+:root[data-bcs-style=plain] .tabbar button.on{text-shadow:none}
+:root[data-bcs-style=plain] .btn.primary{box-shadow:0 2px 8px rgba(var(--a-rgb),.28)}
+:root[data-bcs-style=plain] .tabbar2{box-shadow:0 8px 28px rgba(15,23,42,.14);border-color:var(--line)}
+:root[data-bcs-style=plain] .tabbar2 button.on::after{box-shadow:none}
+:root[data-bcs-style=plain] .scan-ring{box-shadow:0 6px 18px rgba(var(--a-rgb),.35)}
+:root[data-bcs-style=plain] .way.main{background:rgba(var(--a-rgb),.08);border-color:rgba(var(--a-rgb),.35)}
+:root[data-bcs-style=plain] .thought{background:var(--card-solid);border-style:solid;border-color:var(--line)}
+:root[data-bcs-style=plain] .sample-bar{box-shadow:none}
+:root[data-bcs-style=plain] .bit-fab,:root[data-bcs-style=plain] .bit-panel{box-shadow:0 10px 30px rgba(15,23,42,.18)}
+:root[data-bcs-theme=light] .avatar{color:hsl(var(--h) 65% 32%);background:hsl(var(--h) 70% 50% / .12)}
+:root[data-bcs-theme=light] .bs-bg{background:rgba(15,23,42,.35)}
+:root[data-bcs-style=plain] .tour-hl{box-shadow:0 0 0 9999px rgba(15,23,42,.25),0 0 0 4px rgba(var(--a-rgb),.25)}
+
+/* Bit keeps his screen face, in the theme's colours */
+:root[data-bcs-theme=light] .bb-screen{fill:#0f172a}

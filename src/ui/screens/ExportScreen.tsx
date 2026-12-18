@@ -1,0 +1,87 @@
+// Business Card Scanner (BCS) · © 2026 Praveen Sharma. All rights reserved.
+import { useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../../db/schema';
+// v0.6: import { exportCsv, exportXlsx, exportZip, shareOrDownload } from '../../services/export';
+import { exportCsv, exportXlsx, exportZip, exportZohoCsv, shareOrDownload } from '../../services/export';
+import { BUILTIN_COLS } from '../../services/export/columns';
+import { saveSettings, DEFAULT_EXPORT_COLUMNS } from '../../services/settings';
+import { go } from '../router';
+
+export default function ExportScreen() {
+  const settings = useLiveQuery(() => db.settings.get('settings'));
+  const events = useLiveQuery(async () => [...new Set((await db.leads.where('deleted').equals(0).toArray()).map((l) => l.eventName).filter(Boolean))] as string[], [], []);
+  const [event, setEvent] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [voice, setVoice] = useState(false);
+  const [busy, setBusy] = useState('');
+  const [msg, setMsg] = useState('');
+  if (!settings) return null;
+  const cols = settings.exportColumns;
+
+  async function pick() {
+    const all = await db.leads.where('deleted').equals(0).toArray();
+    const f = from ? new Date(from).getTime() : 0;
+    const t = to ? new Date(to).getTime() + 86_400_000 : Infinity;
+    return all.filter((l) => (!event || l.eventName === event) && l.createdAt >= f && l.createdAt < t).sort((a, b) => a.createdAt - b.createdAt);
+  }
+  // v0.6: async function run(kind: 'csv' | 'xlsx' | 'zip') {
+  async function run(kind: 'csv' | 'xlsx' | 'zip' | 'zoho') {
+    setBusy(kind); setMsg('');
+    try {
+      const leads = await pick();
+      if (!leads.length) { setMsg('No leads match these filters.'); return; }
+      // v0.6: const f = kind === 'csv' ? await exportCsv(leads) : kind === 'xlsx' ? await exportXlsx(leads) : await exportZip(leads, { includeVoice: voice });
+      const f = kind === 'csv' ? await exportCsv(leads) : kind === 'xlsx' ? await exportXlsx(leads) : kind === 'zoho' ? await exportZohoCsv(leads) : await exportZip(leads, { includeVoice: voice });
+      await shareOrDownload(f.name, f.blob);
+      setMsg(`Exported ${leads.length} leads as ${f.name}`);
+    } catch (e) { setMsg('Export failed: ' + (e as Error).message); } finally { setBusy(''); }
+  }
+  const move = (i: number, d: number) => {
+    const c = [...cols]; const j = i + d; if (j < 0 || j >= c.length) return;
+    [c[i], c[j]] = [c[j], c[i]]; saveSettings({ exportColumns: c });
+  };
+  const toggle = (k: string) => saveSettings({ exportColumns: cols.includes(k) ? cols.filter((x) => x !== k) : [...cols, k] });
+  const label = (k: string) => (k === '*custom' ? 'All custom fields' : BUILTIN_COLS[k]?.header ?? k);
+
+  return (
+    <div className="screen">
+      {/* v0.10: <button className="link" onClick={() => go('more')}>‹ More</button> */}
+      <button className="link back" onClick={() => go('more')}>‹ Menu</button>
+      <h1>Export</h1>
+      <div className="grid2">
+        <label className="field"><span>Event</span><select value={event} onChange={(e) => setEvent(e.target.value)}><option value="">All events</option>{events.map((e) => <option key={e}>{e}</option>)}</select></label>
+        <label className="check"><input type="checkbox" checked={voice} onChange={(e) => setVoice(e.target.checked)} /> Voice files in ZIP</label>
+        <label className="field"><span>From</span><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+        <label className="field"><span>To</span><input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>
+      </div>
+      <div className="actions">
+        <button className="btn" disabled={!!busy} onClick={() => run('csv')}>{busy === 'csv' ? 'Working…' : 'CSV'}</button>
+        <button className="btn" disabled={!!busy} onClick={() => run('xlsx')}>{busy === 'xlsx' ? 'Working…' : 'Excel'}</button>
+        <button className="btn primary" disabled={!!busy} onClick={() => run('zip')}>{busy === 'zip' ? 'Working…' : 'ZIP with cards'}</button>
+      </div>
+      {msg && <p className="muted">{msg}</p>}
+      <div className="panel">
+        <b>Zoho CRM</b>
+        <p className="muted small">A CSV whose column names match the Zoho CRM Leads module, for Leads &gt; Import. Notes and the summary go into Description; Lead ID, Lead Quality and your custom fields follow at the end to map or skip. It uses the filters above, not the column list below.</p>
+        <button className="btn" disabled={!!busy} onClick={() => run('zoho')}>{busy === 'zoho' ? 'Working…' : 'Zoho CRM Leads CSV'}</button>
+      </div>
+      <h2>Columns</h2>
+      <p className="muted small">Ticked columns export in this order.</p>
+      <div className="list">
+        {cols.map((k, i) => (
+          <div key={k} className="colrow">
+            <input type="checkbox" checked onChange={() => toggle(k)} /> <span>{label(k)}</span>
+            <button className="btn sm" onClick={() => move(i, -1)}>↑</button>
+            <button className="btn sm" onClick={() => move(i, 1)}>↓</button>
+          </div>
+        ))}
+        {[...Object.keys(BUILTIN_COLS), '*custom'].filter((k) => !cols.includes(k)).map((k) => (
+          <div key={k} className="colrow off"><input type="checkbox" checked={false} onChange={() => toggle(k)} /> <span>{label(k)}</span></div>
+        ))}
+      </div>
+      <button className="link" onClick={() => saveSettings({ exportColumns: DEFAULT_EXPORT_COLUMNS })}>Reset to default columns</button>
+    </div>
+  );
+}
