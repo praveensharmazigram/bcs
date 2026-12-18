@@ -65,5 +65,14 @@ Source files: `../card_scanner_v8_0.html` (main) and `../image_sorter_v1_16_3.ht
   - Sources: public-domain authors (e.g. Franklin, Seneca, Aurelius, Emerson, Lincoln) and short original lines, each with its author; no copyrighted collections. Check attributions (many famous quotes are misattributed); unknown ones say "Unknown".
 - [ ] **Share as PNG:** a share button on the quote card, each Home number tile, the status bar and every Reports chart/metric. It makes a PNG of that card in the same look (theme, colours, numbers) and opens the phone's share sheet (or downloads on desktop). Offline, drawn on the phone (no upload).
 
+### Neon Grid theme (asked 2026-12-18)
+- [ ] **Rename** to one word. Ideas: Cipher, Circuit, Pulse, Synth (owner picks).
+- [ ] **Running code rain** in the background: falling characters, smooth, light on battery (pauses when the app is hidden, and when the phone asks for less motion).
+- [ ] **Ambient sounds:** many soft, varied sounds made on the phone (Web Audio, so no files and works offline), a different one each time, medium volume.
+- [ ] **Sound off by default**, with a Sound on/off switch. These options show and apply only in this theme.
+
+### Lead form (asked 2026-12-18)
+- [ ] **Scan a card from the lead form:** when adding a lead by hand, a "Scan card" button in the form opens the camera. The card is read and fills only the empty fields (typed values stay), and the photo is attached to the lead. Also offer "Scan QR" there.
+
 ### On hold (do nothing until asked)
 - `../card_scanner_v8_0.html` and `../image_sorter_v1_16_3.html`: keep as they are; read them only when the merge item above starts.
