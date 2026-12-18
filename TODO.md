@@ -12,6 +12,9 @@ Put them together in Menu › Backup and safety (and Settings where it fits), ea
 - [ ] **Clear backups:** remove saved backup files and the backup folder link, and reset the "last backup" record.
 - [ ] **Clear everything:** a full reset of this phone, back to the Welcome screen (profile, settings, data, backups).
 
+### Profile (asked 2026-12-18)
+- [ ] **Delete profile:** a "Delete profile" button in Setup › Profile, with a confirm step. It clears name, email, phone, role and team and goes back to the Welcome screen; leads stay (their Created By / Updated By history is kept). Offer a choice to also clear all data (links to "Clear everything" above).
+
 ### Voice recordings (asked 2026-12-18)
 - [ ] **Play anywhere:** each voice recording plays (play/pause, seek, length) in the lead view and in lead edit.
 - [ ] **Save the text:** the transcript and a short summary are saved with the lead, under Notes (one note per recording, linked to it).
