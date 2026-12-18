@@ -12,5 +12,10 @@ Put them together in Menu › Backup and safety (and Settings where it fits), ea
 - [ ] **Clear backups:** remove saved backup files and the backup folder link, and reset the "last backup" record.
 - [ ] **Clear everything:** a full reset of this phone, back to the Welcome screen (profile, settings, data, backups).
 
+### Voice recordings (asked 2026-12-18)
+- [ ] **Play anywhere:** each voice recording plays (play/pause, seek, length) in the lead view and in lead edit.
+- [ ] **Save the text:** the transcript and a short summary are saved with the lead, under Notes (one note per recording, linked to it).
+- [ ] **Languages:** transcribe Hindi, Hinglish (Hindi and English mixed) and English; detect the language by itself, show it on the note, and allow a manual pick.
+
 ### On hold (do nothing until asked)
 - `../card_scanner_v8_0.html` and `../image_sorter_v1_16_3.html`: keep as they are.
