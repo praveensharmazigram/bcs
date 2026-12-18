@@ -25,7 +25,17 @@ import { startBackupWatch } from './services/backup';
 import { startAlerts } from './services/alerts';
 import { onSampleData } from './demo/mode';
 
-registerSW({ immediate: true });
+// v0.14: registerSW({ immediate: true });
+// v0.15: an installed app can stay open for days, so look for a new version whenever it comes back on screen and every 30 minutes
+registerSW({
+  immediate: true,
+  onRegisteredSW(_url: string, reg: ServiceWorkerRegistration | undefined) {
+    if (!reg) return;
+    const check = () => { if (navigator.onLine) void reg.update().catch(() => undefined); };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+    window.setInterval(check, 30 * 60 * 1000);
+  }
+});
 // v0.1: ensureSetup().then(() => requestPersistentStorage());
 // v0.2: ensureSetup().then(() => { void requestPersistentStorage(); void resumeQueue(); });
 // v0.10: ensureSetup().then(() => { void requestPersistentStorage(); void resumeQueue(); void runTranscribe(); });
