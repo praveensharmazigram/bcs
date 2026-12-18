@@ -1,0 +1,46 @@
+// Business Card Scanner (BCS) · © 2026 Praveen Sharma. All rights reserved.
+/**
+ * v0.15 Welcome: the first screen on a new phone. Name and email are required before the app opens,
+ * because the name is written on every lead you add or change. Both can be changed later in Menu › Profile.
+ */
+import { useState } from 'react';
+import { saveSettings } from '../../services/settings';
+import type { Settings } from '../../db/types';
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export default function Welcome({ s }: { s: Settings | null }) {
+  const [name, setName] = useState(s?.userName ?? '');
+  const [email, setEmail] = useState(s?.userEmail ?? '');
+  const [tried, setTried] = useState(false);
+  const nameErr = !name.trim() ? 'Please enter your name.' : '';
+  const emailErr = !email.trim() ? 'Please enter your email.' : !EMAIL.test(email.trim()) ? 'This does not look like an email address.' : '';
+
+  const start = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setTried(true);
+    if (nameErr || emailErr) return;
+    // the App screen opens by itself once the profile is saved
+    await saveSettings({ userName: name.trim(), userEmail: email.trim() });
+  };
+
+  return (
+    <div className="app welcome">
+      <form className="screen welcome-card" onSubmit={start} noValidate>
+        <span className="install-logo welcome-logo" aria-hidden="true">B</span>
+        <h1>Welcome to BCS</h1>
+        <p className="muted">Tell us who you are. Your name goes on every lead you add or change, so your team can see who did what.</p>
+        <label className="field"><span>Name <small>· required</small></span>
+          <input autoFocus autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={tried && !!nameErr} />
+          {tried && nameErr && <small className="field-err">{nameErr}</small>}
+        </label>
+        <label className="field"><span>Email <small>· required</small></span>
+          <input type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={tried && !!emailErr} />
+          {tried && emailErr && <small className="field-err">{emailErr}</small>}
+        </label>
+        <button className="btn primary wide" type="submit">Continue</button>
+        <p className="small muted">Stays on this phone. You can change it later in Menu › Profile.</p>
+      </form>
+    </div>
+  );
+}

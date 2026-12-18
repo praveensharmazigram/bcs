@@ -128,3 +128,16 @@ svg.days .tick{fill:var(--muted);font:10px var(--mono)}
 .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
 input,select,textarea{min-width:0;max-width:100%}
 @media (max-width:359px){.grid2{grid-template-columns:1fr}}
+
+/* v0.15: icons are display:block, so a plain button stacked the icon above its text; lay every button out as one centred row */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;vertical-align:middle;line-height:1.25}
+.btn.wide{display:flex}
+.btn > .ic{margin:0}
+
+/* v0.15: first-run profile screen, centred on every screen size */
+.welcome{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px}
+.welcome-card{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px 20px}
+.welcome-card h1{margin:12px 0 6px}
+.welcome-logo{width:48px;height:48px;font-size:24px}
+.field-err{display:block;color:var(--danger,#d93636);margin-top:4px}
+.field input[aria-invalid=true]{border-color:var(--danger,#d93636)}

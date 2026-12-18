@@ -13,6 +13,7 @@ import Duplicates from './ui/screens/Duplicates';
 import CardsGallery from './ui/screens/CardsGallery';
 import Camera from './ui/screens/Camera';
 import Review from './ui/screens/Review';
+import Welcome from './ui/screens/Welcome';
 // v0.11 base: import CodeMaker from './ui/screens/CodeMaker';
 // v0.11 base: import Team from './ui/screens/Team';
 // v0.11: screens you open now and then load when first opened, so the app starts faster
@@ -62,6 +63,10 @@ export default function App() {
   const [screen, a, b, c] = useRoute();
   const [scan, setScan] = useState<false | 'all' | 'voice'>(false);
   const toReview = useLiveQuery(() => db.drafts.count(), [], 0);
+  // v0.15: no access until this phone has a profile with a name and an email (sample data is exempt)
+  const me = useLiveQuery(async () => (await db.settings.get('settings')) ?? null, [], 'loading' as const);
+  if (me === 'loading') return null;
+  if (!onSampleData() && (!me?.userName?.trim() || !me?.userEmail?.trim())) return <Welcome s={me} />;
   let view: ReactElement;
   switch (screen) {
     case 'leads': view = <LeadsList preset={a} />; break;

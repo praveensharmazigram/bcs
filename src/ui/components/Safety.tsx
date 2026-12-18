@@ -97,6 +97,9 @@ export function SafetySheetHost() {
     void getBackupPrefs().then((p) => setFolder(p.folderName));
     return () => { window.clearTimeout(t); window.removeEventListener('bcs:safety', ask); };
   }, []);
+  // v0.15: no pop-up exists for this; ask again quietly once something that earns it has been granted
+  const [keepTried, setKeepTried] = useState(false);
+  const retryKeep = async () => { if (await askKeepData()) setKeep(true); };
   const close = () => { setOpen(false); void db.kv.put({ key: 'safetyAsked', value: Date.now() }); };
   const row = (done: boolean, title: string, why: string, btn: string, run: () => void, na?: string) => (
     <div className={'perm-row' + (done ? ' done' : '')}>
@@ -108,15 +111,21 @@ export function SafetySheetHost() {
   return (
     <Sheet open={open} title="Keep your data safe" onClose={close}>
       <p className="small">Everything you capture stays in this browser on this phone. Three quick permissions protect it:</p>
+      {/* v0.14: Keep my data was first and showed a warning toast when the browser said no.
       {row(!!keep, 'Keep my data', 'Asks the browser not to clear BCS data when the phone runs low on space.', 'Allow',
         async () => { const ok = await askKeepData(); setKeep(ok); toast({ text: ok ? 'The browser will keep BCS data.' : 'The browser did not agree yet. Installing BCS and using it often usually changes that.', tone: ok ? 'ok' : 'warn' }); },
-        keep === null && !navigator.storage?.persist ? 'This browser does not offer it.' : undefined)}
+        keep === null && !navigator.storage?.persist ? 'This browser does not offer it.' : undefined)} */}
+      {/* v0.15: notifications first, because Chrome keeps data for sites allowed to notify; Keep my data is retried quietly after each step */}
       {row(notes === 'granted', 'Notifications', 'For backup reminders, finished scans, teammates and follow-ups due today.', 'Allow',
-        async () => setNotes(await askNotifyPermission()),
+        async () => { const p = await askNotifyPermission(); setNotes(p); if (p === 'granted') void retryKeep(); },
         notes === 'unsupported' ? (/iPhone|iPad/.test(navigator.userAgent) ? 'On iPhone, notifications work once BCS is added to the home screen.' : 'This browser does not offer them.') : notes === 'denied' ? 'Blocked. Allow them in the browser\'s site settings.' : undefined)}
       {row(!!folder, 'Backup folder', 'Lets BCS write backup files by itself into a folder you pick, outside the browser.', 'Pick folder',
-        async () => { const n = await chooseFolder(); if (n) setFolder(n); },
+        async () => { const n = await chooseFolder(); if (n) { setFolder(n); void retryKeep(); } },
         folderSupported() ? undefined : 'Phones do not let a web app write files by itself, so BCS reminds you and saves with one tap.')}
+      {row(!!keep, 'Keep my data', 'Asks the browser not to clear BCS data when the phone runs low on space.', 'Allow',
+        async () => { const ok = await askKeepData(); setKeep(ok); setKeepTried(true); if (ok) toast({ text: 'The browser will keep BCS data.', tone: 'ok' }); },
+        keep === null && !navigator.storage?.persist ? 'This browser does not offer it.' : undefined)}
+      {keepTried && !keep && <p className="small muted">The browser decides this by itself, without a pop-up. It turns on once BCS is installed or notifications are allowed; BCS checks again each time it opens.</p>}
       <p className="small muted">If the browser is uninstalled or its data is cleared, only backup files survive. Back up from Menu › Backup and safety.</p>
       <button className="btn primary wide" onClick={close}>Done</button>
     </Sheet>

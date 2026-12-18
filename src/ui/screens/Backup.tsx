@@ -65,7 +65,7 @@ export default function Backup() {
         <dl className="kv-grid">
           <dt>Last backup</dt><dd>{s?.lastAt ? when(s.lastAt) : 'never'}</dd>
           <dt>Not yet backed up</dt><dd>{s ? `${s.unsaved} change${s.unsaved === 1 ? '' : 's'}` : '…'}</dd>
-          <dt>Keep my data</dt><dd>{s?.persisted ? 'on' : s?.persisted === false ? <button className="link" onClick={async () => { const ok = await askKeepData(); toast({ tone: ok ? 'ok' : 'warn', text: ok ? 'The browser will keep BCS data.' : 'Not granted yet. Install BCS and use it often; the browser decides.' }); refresh(); }}>off · ask again</button> : 'not offered here'}</dd>
+          <dt>Keep my data</dt><dd>{s?.persisted ? 'on' : s?.persisted === false ? <button className="link" onClick={async () => { const ok = await askKeepData(); /* v0.14: toast({ tone: ok ? 'ok' : 'warn', text: ok ? 'The browser will keep BCS data.' : 'Not granted yet. Install BCS and use it often; the browser decides.' }); */ toast({ tone: ok ? 'ok' : 'info', text: ok ? 'The browser will keep BCS data.' : 'The browser decides this by itself. It turns on once BCS is installed or notifications are allowed.' }); refresh(); }}>off · ask again</button> : 'not offered here'}</dd>
           <dt>Storage used</dt><dd>{s?.quota ? `${mb(s.usage)} of ${mb(s.quota)}` : '…'}</dd>
         </dl>
         {s?.quota ? <div className="meter" role="meter" aria-valuenow={used} aria-valuemin={0} aria-valuemax={100} aria-label="Storage used"><span style={{ width: used + '%' }} className={used > 80 ? 'hi' : ''} /></div> : null}
