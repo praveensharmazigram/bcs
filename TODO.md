@@ -104,5 +104,9 @@ Source files: `../card_scanner_v8_0.html` (main) and `../image_sorter_v1_16_3.ht
 - [ ] **Will do later: still weak on the bench:** job titles (67%), company (72%), city (71%), cards with two people (one lead per person), event badges, blurry or dark photos.
 - [ ] **Will do later:** profile photo also on the first-run Welcome screen (optional).
 
+### v0.18 (2026-12-18)
+- [x] Four themes: Light, Dark (charcoal), Navy (zigram.tech at night) and Cipher. Splash says Nova.
+- [x] Cipher: the falling code shows again (it was hidden behind the page background), a little brighter.
+
 ### On hold (do nothing until asked)
 - `../card_scanner_v8_0.html` and `../image_sorter_v1_16_3.html`: keep as they are; read them only when the merge item above starts.

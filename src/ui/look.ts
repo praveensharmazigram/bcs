@@ -46,7 +46,12 @@ export const THEMES: ThemeDef[] = [
   // v0.14: { id: 'light', label: 'Light', mode: 'light', style: 'plain', bar: '#f4f6f9', desc: 'Clean, standard light',
   // v0.14: sw: { bg: '#f4f6f9', card: '#ffffff', accent: '#2563eb', text: '#1f2937' } }
   // v0.15: Dark and Light in the zigram.tech colours (navy, ZIGRAM blue, Inter)
-  { id: 'dark', label: 'Dark', mode: 'dark', style: 'plain', bar: '#0b1a33', desc: 'Navy and ZIGRAM blue, like zigram.tech at night',
+  // v0.15: { id: 'dark', label: 'Dark', mode: 'dark', style: 'plain', bar: '#0b1a33', desc: 'Navy and ZIGRAM blue, like zigram.tech at night',
+  // v0.15:   sw: { bg: '#0a1737', card: '#0e204e', accent: '#4d8dff', text: '#e9ecef' } },
+  // v0.17: Dark is neutral charcoal; the navy look stays as its own theme, Navy (four themes in all)
+  { id: 'dark', label: 'Dark', mode: 'dark', style: 'plain', bar: '#0f1012', desc: 'Neutral charcoal with ZIGRAM blue',
+    sw: { bg: '#0f1012', card: '#18191c', accent: '#4d8dff', text: '#e8e9eb' } },
+  { id: 'navy', label: 'Navy', mode: 'dark', style: 'plain', bar: '#0b1a33', desc: 'Navy and ZIGRAM blue, like zigram.tech at night',
     sw: { bg: '#0a1737', card: '#0e204e', accent: '#4d8dff', text: '#e9ecef' } },
   { id: 'light', label: 'Light', mode: 'light', style: 'plain', bar: '#f4f7f9', desc: 'Clean white and ZIGRAM blue, like zigram.tech',
     sw: { bg: '#f4f7f9', card: '#ffffff', accent: '#1e6fff', text: '#0d1b44' } }

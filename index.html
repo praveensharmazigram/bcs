@@ -91,9 +91,11 @@
       var el = document.getElementById('splash'), t = 'light';
       try { var l = JSON.parse(localStorage.getItem('bcs.look') || '{}'); if (l.picked && l.theme) t = l.theme === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : l.theme; } catch (e) {}
       // v0.14: if (t !== 'dark' && t !== 'light') t = 'neon';
+      // v0.15: if (t !== 'dark' && t !== 'neon') t = 'light';
+      if (t === 'navy') t = 'dark'; // v0.17: the Navy theme opens with the dark splash
       if (t !== 'dark' && t !== 'neon') t = 'light';
       el.setAttribute('data-t', t);
-      var lines = ['reading cards, no internet needed', 'your leads stay on this phone', 'Bit says hi 👋', 'scan · note · follow up'], i = 0;
+      var lines = ['reading cards, no internet needed', 'your leads stay on this phone', 'Nova says hi 👋', 'scan · note · follow up'], i = 0;
       el.addEventListener('click', function () { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); var s = document.getElementById('sp-sub'); s.textContent = lines[i++ % lines.length]; s.style.opacity = 1; });
       // v0.15: the card leans a little toward the finger or mouse, and settles back when it leaves
       var logo = document.getElementById('sp-logo');

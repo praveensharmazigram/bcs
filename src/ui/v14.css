@@ -411,3 +411,25 @@ input,select,textarea{min-width:0;max-width:100%}
 .mb-row .digit-count{position:absolute;right:52px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--muted);pointer-events:none;white-space:nowrap}
 .mb-row .digit-count.ok{color:var(--ok,#15803d)}
 .mb-row input[type=tel]{padding-right:96px}
+
+/* v0.17: Navy, the v0.15 dark look kept as a fourth theme (zigram.tech at night) */
+:root[data-bcs-theme=navy]{
+  --a-rgb:77,141,255;--c-rgb:91,155,255;
+  --bg:#0a1737;--card:#0e204e;--card-solid:#0e204e;--sheet:#102457;
+  --text:#e9ecef;--head:#ffffff;--muted:#98a7ca;--ph:#687182;--line:#1d3266;--line-2:#273d72;
+  --accent:#4d8dff;--accent-2:#1e6fff;--on-accent:#ffffff;--cyan:#5b9bff;
+  --glow:0 1px 2px rgba(0,0,0,.35),0 8px 22px rgba(0,0,0,.3);
+  --nav:rgba(11,26,51,.97);--nav-off:#98a7ca;--field:#0b1a33;--img:#0b1a33;
+  --sans:var(--zg-font);--mono:var(--zg-font);
+}
+:root[data-bcs-theme=navy]{
+  color-scheme:dark;--glow-text:none;
+  --warn:#fbbf24;--warn-bg:rgba(251,191,36,.1);--ok:#4ade80;--danger:#f87171;--hot:#fb7185;--violet:#c4b5fd;
+  --scan:transparent;--grid:transparent;
+}
+
+/* v0.18: Cipher: the falling code was hidden behind the body's solid background (canvas at z-index -1).
+   The page colour stays on the root, the body lets the rain through, and the rain is a little brighter. */
+:root[data-bcs-style=neon]{background-color:var(--bg)}
+:root[data-bcs-style=neon] body{background-color:transparent}
+.code-rain{opacity:.34}
