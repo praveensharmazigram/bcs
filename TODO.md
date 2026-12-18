@@ -2,6 +2,28 @@
 
 Requests waiting to be built, in the order they came in. Move an item to the README "What's new" list once it ships.
 
+## Planned (will do later) - status at v0.19, 2026-12-18
+One list of everything still open. Details are in the sections below. Nothing here is built until the owner says.
+
+| # | Item | Status | Section below |
+|---|---|---|---|
+| 1 | Card reading as good as Claude vision, offline (now 83% on 29 real cards, was 53%) | In progress | v0.17; Card Scanner merge: agreed scope |
+| 2 | Hybrid reader: card text to a small offline language model with the Card Scanner rules (about 1 GB) | Will do later | v0.17 |
+| 3 | "Max" reading: bigger vision model as an optional download for strong phones | Will do later | v0.17 |
+| 4 | Weak spots: job titles, company, city, two people on one card, event badges, blurry or dark photos | Will do later | v0.17 |
+| 5 | All Card Scanner features in BCS (Zoho Cliq zip flow, master files, summary) | Planned | Merge Card Scanner |
+| 6 | Image Sorter features as options (app-wide and per user) | Planned | Merge Card Scanner |
+| 7 | End result into Zoho CRM Leads module | Planned | Merge Card Scanner |
+| 8 | Online when available (better reading), offline always | Planned | Merge Card Scanner |
+| 9 | Team offline nearby: check sync holds for 5-10 phones | Planned | Merge Card Scanner |
+| 10 | Team reports across linked phones | Planned | Merge Card Scanner |
+| 11 | Optional online reading with an Anthropic API key (only if the owner gets one) | On hold | Card Scanner merge: agreed scope |
+| 12 | Push leads to Zoho through a web form (plan in docs/plan-zoho-webform.md) | Plan only, build when asked | Zoho web form push |
+| 13 | Profile photo on the first-run Welcome screen | Will do later | v0.17 |
+| 14 | Setup: one section for About and Help | Will do later | Setup layout |
+| 15 | Setup: all sections visible (last 3 are collapsed now) | Will do later | Setup layout |
+| 16 | Nova: slightly stronger shadow | Will do later | Setup layout |
+
 ## Queued
 
 ### Data and settings controls (asked 2026-12-18)
