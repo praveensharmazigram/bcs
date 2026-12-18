@@ -1,5 +1,6 @@
 // Business Card Scanner (BCS) · © 2026 Praveen Sharma. All rights reserved.
 import { ScanChecks } from '../components/ScanChecks';
+import { applySourceRule } from '../../services/sourceRules';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -337,7 +338,9 @@ export default function LeadEdit({ leadId, draftId }: { leadId?: string; draftId
         <Pick label="Lead quality" value={lead.leadQuality} options={pl('leadQuality')} onChange={(v) => set({ leadQuality: v })} />
         <Pick label="Opportunity type" value={lead.opportunityType} options={pl('opportunityType')} onChange={(v) => set({ opportunityType: v })} />
         <Pick label="Status" value={lead.status} options={pl('status')} onChange={(v) => set({ status: v })} />
-        <Pick label="Source" value={lead.source} options={pl('source')} onChange={(v) => set({ source: v })} />
+        {/* v0.14: <Pick label="Source" value={lead.source} options={pl('source')} onChange={(v) => set({ source: v })} /> */}
+        {/* v0.15: picking a source fills empty Quality and Status from the Lead Source table */}
+        <Pick label="Source" value={lead.source} options={pl('source')} onChange={(v) => { const r = applySourceRule({ source: v, leadQuality: lead.leadQuality, status: lead.status }, settings?.sourceRules); set({ source: v, leadQuality: r.leadQuality, status: r.status }); }} />
       </div>
       <Field label="Event"><input list="learn-event" value={lead.eventName ?? (leadId ? '' : settings?.currentEvent ?? '')} onChange={(e) => set({ eventName: e.target.value })} /></Field>
       <Field label="Tags" hint="Comma separated"><input value={lead.tags.join(', ')} onChange={(e) => set({ tags: e.target.value.split(',').map((t) => t.trim()).filter(Boolean) })} /></Field>

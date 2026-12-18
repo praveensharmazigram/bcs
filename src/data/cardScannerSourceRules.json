@@ -1,0 +1,107 @@
+[
+ {
+  "source": "Book A Demo",
+  "quality": "Hot",
+  "status": "Marketing Qualified"
+ },
+ {
+  "source": "ZiZi",
+  "quality": "Warm",
+  "status": "Marketing Engaged"
+ },
+ {
+  "source": "Event",
+  "quality": "Warm",
+  "status": "Marketing Engaged"
+ },
+ {
+  "source": "Social Media",
+  "quality": "Warm",
+  "status": "Marketing Engaged"
+ },
+ {
+  "source": "Google AdWords",
+  "quality": "Warm",
+  "status": "Marketing Engaged"
+ },
+ {
+  "source": "Email Campaign",
+  "quality": "Cool",
+  "status": "New Lead"
+ },
+ {
+  "source": "Webinar",
+  "quality": "Warm",
+  "status": "Marketing Engaged"
+ },
+ {
+  "source": "Partner Referral",
+  "quality": "Hot",
+  "status": "Marketing Qualified"
+ },
+ {
+  "source": "Lusha",
+  "quality": "Cool",
+  "status": "Nurture"
+ },
+ {
+  "source": "Bulk Database",
+  "quality": "Cool",
+  "status": "Nurture"
+ },
+ {
+  "source": "SSO Login",
+  "quality": "Dead",
+  "status": "Not Relevant"
+ },
+ {
+  "source": "Contact Us",
+  "quality": "Warm",
+  "status": "Marketing Engaged"
+ },
+ {
+  "source": "Zoho Webinar",
+  "quality": "Dead",
+  "status": "Not Relevant"
+ },
+ {
+  "source": "Outbound Calling",
+  "quality": "Cool",
+  "status": "Sales Contacted"
+ },
+ {
+  "source": "Internal Referral",
+  "quality": "Hot",
+  "status": "Marketing Qualified"
+ },
+ {
+  "source": "ZOHO Form",
+  "quality": "Warm",
+  "status": "Marketing Engaged"
+ },
+ {
+  "source": "Contact Us Form",
+  "quality": "Warm",
+  "status": "Marketing Engaged"
+ },
+ {
+  "source": "Event Book A Demo Form",
+  "quality": "Hot",
+  "status": "Marketing Qualified"
+ },
+ {
+  "source": "Become A Partner",
+  "quality": "Warm",
+  "status": "Marketing Engaged"
+ },
+ {
+  "source": "Download Report Form",
+  "quality": "Cool",
+  "status": "New Lead"
+ },
+ {
+  "source": "Newsletter",
+  "quality": "Cool",
+  "status": "New Lead"
+ }
+]

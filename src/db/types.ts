@@ -152,9 +152,14 @@ export interface Settings {
   requiredFields: string[];
   fileNamePattern: string;
   exportColumns: string[];
+  /** v0.15: Lead Source decides Quality and Lead Status when they are left empty (Card Scanner rule table) */
+  sourceRules?: SourceRule[];
   seqDate: string; // YYMMDD of last issued lead number
   seq: number;
 }
+
+/** v0.15: one row of the Lead Source table */
+export interface SourceRule { source: string; quality: string; status: string }
 
 export interface Counter { key: string; value: number }
 

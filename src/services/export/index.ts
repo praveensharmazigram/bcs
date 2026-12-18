@@ -49,7 +49,9 @@ export async function exportCsv(leads: Lead[], d: LeadDB = db) {
 /** v0.7: CSV laid out for the Zoho CRM Leads import wizard. */
 export async function exportZohoCsv(leads: Lead[], d: LeadDB = db) {
   const { rows, base } = await prepare(leads, d);
-  const cols = zohoColumns(await d.fieldDefs.toArray().then((a) => a.filter(fieldLive)));
+  // v0.14: const cols = zohoColumns(await d.fieldDefs.toArray().then((a) => a.filter(fieldLive)));
+  // v0.15: leads saved before the Lead Source table still get its Quality / Lead Status in the file
+  const cols = zohoColumns(await d.fieldDefs.toArray().then((a) => a.filter(fieldLive)), (await getSettings(d)).sourceRules);
   return { name: `${base.replace(/^Leads_/, 'ZohoCRM_Leads_')}.csv`, blob: new Blob([toCsv(cols, rows)], { type: 'text/csv;charset=utf-8' }) };
 }
 

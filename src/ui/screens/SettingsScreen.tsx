@@ -1,6 +1,7 @@
 // Business Card Scanner (BCS) · © 2026 Praveen Sharma. All rights reserved.
 // v0.1: import { useState } from 'react';
 import { useEffect, useState } from 'react';
+import { SourceRulesEditor } from '../components/SourceRulesEditor';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/schema';
 import type { CustomFieldDef, CustomFieldType, Settings } from '../../db/types';
@@ -136,7 +137,7 @@ export default function SettingsScreen() {
         <ModelsPanel />
       </>)}
 
-      {S('form', 'edit', 'Lead form', 'Required fields, dropdown values and custom fields', 'required fields dropdown picklist custom field quality status source', <>
+      {S('form', 'edit', 'Lead form', 'Required fields, dropdown values and custom fields', 'required fields dropdown picklist custom field quality status source rules lead source', <>
         <h3 className="gh">Required fields</h3>
         <div className="chips">
           {REQ_OPTIONS.map((k) => (
@@ -151,6 +152,9 @@ export default function SettingsScreen() {
           <label key={p.key} className="field"><span>{FIELD_LABELS[p.key] ?? p.key} <small>· comma separated</small></span>
             <input key={p.values.join('|')} defaultValue={p.values.join(', ')} onBlur={(e) => db.picklists.put(editPicklist(p, e.target.value.split(',').map((v) => v.trim()).filter(Boolean)))} /></label>
         ))}
+        {/* v0.15: Lead Source decides Quality and Lead Status (Card Scanner rule table) */}
+        <h3 className="gh">Lead Source rules</h3>
+        <SourceRulesEditor rules={s.sourceRules ?? []} />
         <h3 className="gh">Custom fields</h3>
         <div className="list">
           {defs.map((d) => (

@@ -4,7 +4,9 @@
 // Lead Quality, Opportunity Type and the app's custom fields) come after them, ready to map to custom
 // fields in Zoho or to skip. Picklist values are mapped to Zoho's default values where one clearly fits;
 // any other value is exported as typed, so it can be added to the Zoho picklist or mapped during import.
-import type { CustomFieldDef } from '../../db/types';
+// v0.14: import type { CustomFieldDef } from '../../db/types';
+import type { CustomFieldDef, SourceRule } from '../../db/types';
+import { applySourceRule } from '../sourceRules';
 import { BUILTIN_COLS, resolveColumns, type Col, type Row } from './columns';
 
 export const ZOHO_SOURCE: Record<string, string> = { Event: 'Trade Show', Referral: 'External Referral', Website: 'Web Research', Meeting: 'Seminar Partner' };
@@ -78,6 +80,7 @@ const Z: Col[] = [
   { key: 'z.source', header: 'Lead Source', get: (r) => r.lead.source ?? '' },
   { key: 'z.status', header: 'Lead Status', get: (r) => r.lead.status ?? '' },
   { key: 'z.quality', header: 'Quality', get: (r) => r.lead.leadQuality ?? '' },
+  // (Lead Status and Quality above are swapped for the Lead Source rule in zohoColumns when the lead left them empty)
   { key: 'z.assoc', header: 'Type of Association', get: (r) => r.lead.opportunityType ?? '' },
   { key: 'z.event', header: 'Event Name', get: (r) => r.lead.eventName ?? '' },
   { key: 'z.linkedin', header: 'Personal LinkedIn', kind: 'link', get: (r) => r.lead.linkedin ?? '' },
@@ -92,9 +95,12 @@ const Z: Col[] = [
 ];
 
 /** Columns for a Zoho CRM Leads import file. */
-export function zohoColumns(defs: CustomFieldDef[]): Col[] {
+// v0.14: export function zohoColumns(defs: CustomFieldDef[]): Col[] {
+export function zohoColumns(defs: CustomFieldDef[], rules?: SourceRule[]): Col[] {
   // v0.14: const extra = ['leadId', 'leadQuality', 'opportunityType', 'eventName', 'linkedin', 'tags', 'cardFiles', 'createdAt', 'createdBy'].map((k) => ({ key: k, ...BUILTIN_COLS[k] }));
   // v0.15: lead ID, quality, type, event, LinkedIn and created time are now Zoho columns above
   const extra = ['cardFiles', 'createdBy'].map((k) => ({ key: k, ...BUILTIN_COLS[k] }));
-  return [...Z, ...extra, ...resolveColumns(['*custom'], defs)];
+  // v0.14: return [...Z, ...extra, ...resolveColumns(['*custom'], defs)];
+  const z = Z.map((c) => (c.key === 'z.status' || c.key === 'z.quality' ? { ...c, get: (r: Row) => c.get({ ...r, lead: applySourceRule(r.lead, rules) }) } : c));
+  return [...z, ...extra, ...resolveColumns(['*custom'], defs)];
 }

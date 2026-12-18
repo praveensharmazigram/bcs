@@ -48,7 +48,7 @@ Source files: `../card_scanner_v8_0.html` (main) and `../image_sorter_v1_16_3.ht
 - [x] **Checks from the scan** shown in Review/edit and on the lead (Card Scanner's "Suggestions").
 - [x] **Zoho CSV** in the Card Scanner template order with the fields this app has (Record Id, Lead Name, Created Time, Quality, Type of Association, Event Name, Personal LinkedIn, Note, Additional Phone).
 - [x] **Zoho attachments ZIP** (optional): Data/attachmentfile_attachmentfile.csv + Attachments/, Parent ID = Record Id.
-- [ ] **Lead Source → Status/Quality rules** held in Settings (Card Scanner's 21-source table, no hard-coded values).
+- [x] **Lead Source → Status/Quality rules** in Settings › Lead form (empty fields only; "Load Card Scanner table" preset with its 21 sources; applied on save, in the form and in the Zoho file).
 - [ ] **Reading quality close to Claude vision, offline.** Claude itself cannot run on a phone. Options to test on real cards: a bigger on-phone vision model in place of Florence-2, the Card Scanner prompt rules on the local reader, several people per photo, card / handwritten / badge type, handwritten note kept apart.
 - [ ] **Optional online reading** with an Anthropic API key (needs a paid API account, separate from a Claude plan). Only if the owner gets one.
 

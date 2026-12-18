@@ -8,6 +8,7 @@ import { getSettings, actor } from '../../services/settings';
 import { findDuplicates, type DupMatch } from '../../services/dup';
 import { missingFields } from '../../services/missing';
 import { fieldLive } from '../../sync/lists'; // v0.15: removed custom fields are kept only as markers
+import { applySourceRule } from '../../services/sourceRules';
 
 export function emptyLead(): Lead {
   return {
@@ -32,7 +33,9 @@ export async function saveLead(draft: Lead, opts: { force?: boolean } = {}, d: L
   const defs: CustomFieldDef[] = await d.fieldDefs.toArray().then((a) => a.filter(fieldLive));
   const now = Date.now();
   const who = actor(s);
-  let lead = computeKeys({ ...draft });
+  // v0.14: let lead = computeKeys({ ...draft });
+  // v0.15: empty Quality / Lead Status follow the Lead Source table in Settings
+  let lead = computeKeys(applySourceRule({ ...draft }, s.sourceRules));
   if (!lead.eventName && s.currentEvent && !lead.id) lead.eventName = s.currentEvent;
   lead.missingFields = missingFields(lead, s, defs);
 
