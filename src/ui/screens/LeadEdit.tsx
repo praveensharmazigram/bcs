@@ -30,7 +30,7 @@ import Combo, { QuickPick } from '../components/Combo';
 import { countryNames, statesOf, countryDisplay } from '../../services/geo';
 import { getCountryCallingCode, type CountryCode } from 'libphonenumber-js/max';
 
-// v0.15.1: plain-words phone hint, e.g. "+91 is added if you leave out the country code".
+// v0.16: plain-words phone hint, e.g. "+91 is added if you leave out the country code".
 function phoneHint(iso?: string): string {
   try { return iso ? `+${getCountryCallingCode(iso.toUpperCase() as CountryCode)} is added if you leave out the country code` : 'Start with + and the country code'; }
   catch { return 'Start with + and the country code'; }

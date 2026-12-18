@@ -5,7 +5,8 @@
 // v0.13: export const APP_VERSION = '0.13';
 // v0.14: export const APP_VERSION = '0.14';
 // v0.15: export const APP_VERSION = '0.15';
-export const APP_VERSION = '0.15.1';
+// v0.15.1: export const APP_VERSION = '0.15.1';
+export const APP_VERSION = '0.16'; // v0.16: one decimal only
 /** v0.14: the app's author and copyright, shown in the app, its pages and the files it makes */
 export const APP_AUTHOR = 'Praveen Sharma';
 export const APP_COPYRIGHT = `© ${new Date().getFullYear() > 2026 ? '2026–' + new Date().getFullYear() : '2026'} ${APP_AUTHOR}`;

@@ -72,6 +72,7 @@ export default function BitFab() {
     return () => { window.clearTimeout(t); evs.forEach((n) => window.removeEventListener(n, act, { capture: true })); };
   }, []);
   const home = clamp({ x: window.innerWidth - SIZE - 14, y: 112 });
+  void home; // v0.16: no longer used: the small Nova stays in its own spot
 
   // keep Bit on screen when the phone turns or the window changes size
   useEffect(() => {
@@ -133,13 +134,16 @@ export default function BitFab() {
     <>
       {peek && msg && !open && (
         <button className={'bit-peek mood-' + msg.mood} style={beside(pos, 8)} onClick={() => setOpen(true)}>
-          <span className="buddy-name">bit</span>{deco(msg.text, msg.mood)}
+          {/* v0.15: <span className="buddy-name">bit</span>{deco(msg.text, msg.mood)} */}
+          <span className="buddy-name">Nova</span>{deco(msg.text, msg.mood)}
         </button>
       )}
       {/* v0.14: <button className={'bit-fab' + (fresh ? ' fresh' : '') + (open ? ' open' : '')} aria-label="Bit, the buddy bot: open tips" onClick={() => setOpen((o) => !o)}> */}
       {/* v0.15a: <button className={'bit-fab' + (fresh ? ' fresh' : '') + (open ? ' open' : '')} aria-label="Bit, the buddy bot: tap for tips, drag to move" */}
       <button className={'bit-fab' + (fresh ? ' fresh' : '') + (open ? ' open' : '')} aria-label="Nova, the buddy bot: tap for tips, drag to move"
-        style={busy && !open && !drag.current ? { left: home.x, top: home.y } : { left: pos.x, top: pos.y }} data-busy={busy && !open ? '' : undefined} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { drag.current = null; }}
+        // v0.15: style={busy && !open && !drag.current ? { left: home.x, top: home.y } : { left: pos.x, top: pos.y }}
+        // v0.16: the small Nova stays exactly where the normal one sits; it only shrinks in place
+        style={{ left: pos.x, top: pos.y }} data-busy={busy && !open ? '' : undefined} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { drag.current = null; }}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen((o) => !o); } }}>
         <Face mood={open ? 'happy' : msg?.mood ?? 'happy'} />
         {fresh && <span className="bit-dot" />}

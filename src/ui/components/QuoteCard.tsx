@@ -28,25 +28,45 @@ function loadPos(): { seed: number; pos: number } {
 }
 const label = (cat: string) => QUOTE_CATEGORIES.find(([k]) => k === cat)?.[1] ?? cat;
 
+// v0.16: just for looks: a random quote each time, no count, no progress line, no share button.
+const randomIndex = (n: number, not: number) => {
+  if (n < 2) return 0;
+  let i = not;
+  while (i === not) i = Math.floor(Math.random() * n);
+  return i;
+};
+void shuffled; void loadPos; void KEY; void ShareImage; // v0.16: kept for the old order-based card below
+
 export default function QuoteCard() {
   const look = useLook();
   const pool = useMemo(() => quotePool(look.quoteCats), [(look.quoteCats ?? []).join(',')]);
-  const [st, setSt] = useState(loadPos);
+  // v0.15: const [st, setSt] = useState(loadPos);
+  // v0.16: the quotes shown so far, so a swipe right can go back one
+  const [st, setSt] = useState(() => ({ seen: [randomIndex(Math.max(pool.length, 1), -1)], pos: 0 }));
   const [dir, setDir] = useState<1 | -1>(1);
   const [held, setHeld] = useState(false);
-  const order = useMemo(() => shuffled(pool.length, st.seed), [pool.length, st.seed]);
+  // v0.15: const order = useMemo(() => shuffled(pool.length, st.seed), [pool.length, st.seed]);
   const ref = useRef<HTMLDivElement>(null);
   const press = useRef<{ x: number; y: number; t: number } | null>(null);
 
+  // v0.15: const step = (d: 1 | -1) => {
+  // v0.15:   setDir(d);
+  // v0.15:   setSt((s) => {
+  // v0.15:     let pos = s.pos + d, seed = s.seed;
+  // v0.15:     if (pos >= pool.length) { pos = 0; seed = Math.floor(Math.random() * 1e9); } // all shown: a new order
+  // v0.15:     if (pos < 0) pos = 0;
+  // v0.15:     const next = { seed, pos };
+  // v0.15:     try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* storage blocked */ }
+  // v0.15:     return next;
+  // v0.15:   });
+  // v0.15: };
   const step = (d: 1 | -1) => {
     setDir(d);
     setSt((s) => {
-      let pos = s.pos + d, seed = s.seed;
-      if (pos >= pool.length) { pos = 0; seed = Math.floor(Math.random() * 1e9); } // all shown: a new order
-      if (pos < 0) pos = 0;
-      const next = { seed, pos };
-      try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* storage blocked */ }
-      return next;
+      if (d < 0) return s.pos > 0 ? { ...s, pos: s.pos - 1 } : s;
+      if (s.pos < s.seen.length - 1) return { ...s, pos: s.pos + 1 };
+      const seen = [...s.seen, randomIndex(pool.length, s.seen[s.pos])].slice(-20); // a short history is enough
+      return { seen, pos: seen.length - 1 };
     });
   };
 
@@ -54,10 +74,11 @@ export default function QuoteCard() {
     if (held) return;
     const t = window.setInterval(() => { if (!document.hidden) step(1); }, EVERY_MS);
     return () => window.clearInterval(t);
-  }, [held, pool.length, st.pos]);
+  }, [held, pool.length, st.pos, st.seen.length]);
 
   if (!pool.length) return null;
-  const q = pool[order[Math.min(st.pos, pool.length - 1)] ?? 0];
+  // v0.15: const q = pool[order[Math.min(st.pos, pool.length - 1)] ?? 0];
+  const q = pool[Math.min(st.seen[st.pos] ?? 0, pool.length - 1)];
 
   return (
     <div ref={ref} className={'thought qcard' + (held ? ' held' : '')} aria-label="Quote" aria-live="polite"
@@ -72,16 +93,18 @@ export default function QuoteCard() {
       onPointerCancel={() => { press.current = null; setHeld(false); }}>
       <span className="thought-leaf" aria-hidden="true">🌿</span>
       <span className="grow qc-body">
-        <span className="path">{label(q.cat).toLowerCase()} · {st.pos + 1}/{pool.length}</span>
-        <span key={st.seed + ':' + st.pos} className={'qc-slide ' + (dir > 0 ? 'up' : 'down')}>
+        {/* v0.15: <span className="path">{label(q.cat).toLowerCase()} · {st.pos + 1}/{pool.length}</span> */}
+        <span className="path">{label(q.cat).toLowerCase()}</span>
+        {/* v0.15: <span key={st.seed + ':' + st.pos} className={'qc-slide ' + (dir > 0 ? 'up' : 'down')}> */}
+        <span key={st.seen.length + ':' + st.pos} className={'qc-slide ' + (dir > 0 ? 'up' : 'down')}>
           <span className="thought-t">{q.text}</span>
           {q.author && <span className="qc-author">— {q.author}</span>}
         </span>
-        <span key={'bar' + st.pos + (held ? 'h' : '')} className={'qc-bar no-capture' + (held ? ' paused' : '')} style={{ animationDuration: EVERY_MS + 'ms' }} />
+        {/* v0.15: <span key={'bar' + st.pos + (held ? 'h' : '')} className={'qc-bar no-capture' + (held ? ' paused' : '')} style={{ animationDuration: EVERY_MS + 'ms' }} /> */}
       </span>
       <span className="qc-side">
         <span className="thought-flower" aria-hidden="true">🌸</span>
-        <ShareImage target={ref} name={'quote ' + (q.author || 'bcs')} label="Share this quote as a picture" />
+        {/* v0.15: <ShareImage target={ref} name={'quote ' + (q.author || 'bcs')} label="Share this quote as a picture" /> */}
       </span>
     </div>
   );
