@@ -12,6 +12,10 @@ Put them together in Menu › Backup and safety (and Settings where it fits), ea
 - [ ] **Clear backups:** remove saved backup files and the backup folder link, and reset the "last backup" record.
 - [ ] **Clear everything:** a full reset of this phone, back to the Welcome screen (profile, settings, data, backups).
 
+### Setup and Settings redesign (asked 2026-12-18)
+- [ ] **Setup tab:** make it more modern, attractive, useful and interactive (not just a plain list).
+- [ ] **Settings screen:** the current structure does not work for the owner; regroup it into clear sections, each one folding open and shut (expandable), and agree the new grouping with the owner before building.
+
 ### Profile (asked 2026-12-18)
 - [ ] **Delete profile:** a "Delete profile" button in Setup › Profile, with a confirm step. It clears name, email, phone, role and team and goes back to the Welcome screen; leads stay (their Created By / Updated By history is kept). Offer a choice to also clear all data (links to "Clear everything" above).
 
