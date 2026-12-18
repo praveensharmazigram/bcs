@@ -12,7 +12,8 @@ export type Mood = 'happy' | 'scan' | 'alert' | 'think' | 'party';
 
 export const TIPS = [
   // v0.13
-  'Tip: tap the theme button at the top right of any screen to switch between Neon Grid, Dark and Light.',
+  // v0.14: 'Tip: tap the theme button at the top right of any screen to switch between Neon Grid, Dark and Light.',
+  'Tip: tap the theme button at the top right of any screen to switch between Cipher, Dark and Light.',
   'Tip: write "hot lead, budget 10 lakh, call next Monday" in a note and I fill in quality, budget and follow-up for you.',
   'Tip: Batch scan reads up to 6 cards from one photo. Lay them flat with a little gap.',
   'Tip: a card with a QR code? Switch the camera to QR / barcode and it is read instantly.',

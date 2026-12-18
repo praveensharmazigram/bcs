@@ -247,3 +247,68 @@ input,select,textarea{min-width:0;max-width:100%}
 .demo-exit{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:10px;padding:8px 12px;margin:0;background:#f59e0b;color:#1f1300;font-size:13px;line-height:1.3}
 .demo-exit b{font-weight:800}
 .demo-exit .btn{flex:none;background:#1f1300;color:#fff;border-color:#1f1300}
+
+/* v0.15: Scan card inside the lead form */
+.form-scan-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.form-scan-row small{display:block}
+.form-scan label.btn{cursor:pointer}
+.form-scan label.btn.disabled{opacity:.5;pointer-events:none}
+
+/* v0.15: moving quote card (slides up, floats gently, progress line, share) */
+.qcard{position:relative;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;animation:qc-float 5s ease-in-out infinite alternate;overflow:hidden}
+.qcard.held{animation-play-state:paused}
+.qc-body{display:flex;flex-direction:column;min-width:0}
+.qc-slide{display:block;animation:qc-up .55s cubic-bezier(.2,.8,.2,1) both}
+.qc-slide.down{animation-name:qc-down}
+.qc-author{display:block;margin-top:4px;font-size:12px;color:var(--muted);font-style:italic}
+.qc-side{display:flex;flex-direction:column;align-items:center;justify-content:space-between;align-self:stretch;gap:8px}
+.qc-bar{display:block;height:2px;margin-top:8px;border-radius:2px;background:var(--accent);opacity:.55;transform-origin:left;animation:qc-bar linear both}
+.qc-bar.paused{animation-play-state:paused;opacity:.25}
+@keyframes qc-up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes qc-down{from{opacity:0;transform:translateY(-18px)}to{opacity:1;transform:none}}
+@keyframes qc-float{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+@keyframes qc-bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.qcard{animation:none}.qc-slide{animation:qc-fade .3s both}.qc-bar{display:none}}
+@keyframes qc-fade{from{opacity:0}to{opacity:1}}
+/* v0.15: share-as-picture buttons */
+.share-img{display:inline-grid;place-items:center;width:30px;height:30px;padding:0;border-radius:10px;border:1px solid var(--line);background:var(--card-solid,var(--card));color:var(--muted);cursor:pointer;flex:none}
+.share-img:hover{color:var(--accent);border-color:var(--accent)}
+.share-img:disabled{opacity:.5}
+.share-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}
+.share-head h2,.share-head h3{margin:0}
+.share-wrap{position:relative}
+.share-wrap>.share-img.corner{position:absolute;top:8px;right:8px;z-index:2}
+
+/* v0.15: Cipher theme: falling code behind the screens, speaker button */
+.code-rain{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none;opacity:.22}
+.sound-btn[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+.quote-cats{margin:4px 0 10px}
+
+/* v0.15: Light and Dark match zigram.tech: Inter type, ZIGRAM blue #1e6fff, navy headings, soft grey page.
+   Cipher keeps its own colours and only takes the same font. (The v0.12 colour blocks in plain.css stay as they were.) */
+:root{--zg-font:"Inter Variable",Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root[data-bcs-theme=light]{
+  --a-rgb:30,111,255;--c-rgb:0,123,255;
+  --bg:#f4f7f9;--card:#ffffff;--card-solid:#ffffff;--sheet:#ffffff;
+  --text:#212121;--head:#0d1b44;--muted:#575f70;--ph:#98a7ca;--line:#e1e5e9;--line-2:#cfd6de;
+  --accent:#1e6fff;--accent-2:#0a2a8c;--on-accent:#ffffff;--cyan:#007bff;
+  --glow:0 1px 2px rgba(13,27,68,.06),0 6px 18px rgba(13,27,68,.07);
+  --nav:rgba(255,255,255,.97);--nav-off:#687182;--field:#ffffff;--img:#e9ebf7;
+  --sans:var(--zg-font);--mono:var(--zg-font);
+}
+:root[data-bcs-theme=dark]{
+  --a-rgb:77,141,255;--c-rgb:91,155,255;
+  --bg:#0a1737;--card:#0e204e;--card-solid:#0e204e;--sheet:#102457;
+  --text:#e9ecef;--head:#ffffff;--muted:#98a7ca;--ph:#687182;--line:#1d3266;--line-2:#273d72;
+  --accent:#4d8dff;--accent-2:#1e6fff;--on-accent:#ffffff;--cyan:#5b9bff;
+  --glow:0 1px 2px rgba(0,0,0,.35),0 8px 22px rgba(0,0,0,.3);
+  --nav:rgba(11,26,51,.97);--nav-off:#98a7ca;--field:#0b1a33;--img:#0b1a33;
+  --sans:var(--zg-font);--mono:var(--zg-font);
+}
+:root[data-bcs-style=plain] body{font-family:var(--zg-font)}
+:root[data-bcs-style=plain] h1{font-weight:650;color:var(--head)}
+:root[data-bcs-style=plain] .btn{border-radius:6px;font-weight:600}
+:root[data-bcs-style=plain] .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+/* Cipher: same font as the site for reading text; its terminal type stays for labels, its colours stay */
+:root[data-bcs-style=neon]{--sans:var(--zg-font)}
+:root[data-bcs-style=neon] body,:root[data-bcs-style=neon] p,:root[data-bcs-style=neon] input,:root[data-bcs-style=neon] textarea,:root[data-bcs-style=neon] select,:root[data-bcs-style=neon] .btn{font-family:var(--zg-font)}

@@ -24,6 +24,8 @@ import PresenceBanner from '../components/PresenceBanner';
 import { draftVoice } from '../../services/followUp';
 import { learnFromLead, useLearned, topValues, topPhrases } from '../../services/learn';
 import { fieldLive } from '../../sync/lists'; // v0.15: removed custom fields are kept only as markers
+import { scanCardNow } from '../../services/scanQueue';
+import type { DraftCard } from '../../db/types';
 
 type Texts = { emailsText: string; phonesText: string; webText: string };
 
@@ -42,6 +44,10 @@ export default function LeadEdit({ leadId, draftId }: { leadId?: string; draftId
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const pending = useMemo(() => pendingMedia.get(), []);
+  // v0.15: cards scanned from inside the form; attached when the lead is saved
+  const [formCards, setFormCards] = useState<(DraftCard & { engine: string })[]>([]);
+  const [scanning, setScanning] = useState('');
+  const [scanLeft, setScanLeft] = useState<string[]>([]);
   // v0.2: a scanned card from the Review inbox pre-fills the form
   const [draft, setDraft] = useState<Draft | null>(null);
   // v0.5: details found in the note, the scan's leftover text and the lead's saved notes
@@ -137,6 +143,39 @@ export default function LeadEdit({ leadId, draftId }: { leadId?: string; draftId
     }
     setLead(l);
   }
+  /** v0.15: Scan card in the form: read the photo, fill only empty fields (typed values stay), keep the photo for saving. */
+  async function scanInForm(file?: File) {
+    if (!file) return;
+    setScanning('Reading the card…');
+    try {
+      const r = await scanCardNow(file);
+      const f = r.fields;
+      const empty = (v: unknown) => v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length);
+      setLead((l) => {
+        const out: Lead = { ...l, fieldSources: { ...l.fieldSources } };
+        const o = out as unknown as Record<string, unknown>;
+        for (const k of ['prefix', 'firstName', 'lastName', 'fullName', 'title', 'department', 'company', 'linkedin'] as const) {
+          if (empty(o[k]) && !empty(f[k])) { o[k] = f[k]; if (f.fieldSources?.[k]) out.fieldSources[k] = f.fieldSources[k]; }
+        }
+        const a = { ...(l.address ?? {}) } as Record<string, string | undefined>;
+        for (const [k, v] of Object.entries(f.address ?? {})) if (!a[k] && v) a[k] = v;
+        out.address = a;
+        out.checks = [...(l.checks ?? []), ...(f.checks ?? [])];
+        return out;
+      });
+      const add = (cur: string, vals: string[]) => [cur.trim(), ...vals.filter((v) => v && !cur.toLowerCase().includes(v.toLowerCase()))].filter(Boolean).join(', ');
+      setEmailsText((t) => add(t, (f.emails ?? []).map((e) => e.value)));
+      setPhonesText((t) => add(t, (f.phones ?? []).map((p) => p.display + (p.ext ? ` x${p.ext}` : ''))));
+      setWebText((t) => add(t, f.websites ?? []));
+      setFormCards((c) => [...c, { ...r.card, side: c.length ? 'B' : 'F', engine: r.engine }]);
+      setScanLeft(r.unused);
+      setScanning('');
+    } catch (e) {
+      const m = String((e as Error)?.message ?? e);
+      setScanning(m === 'OCR_NOT_DOWNLOADED' ? 'The card reader is not downloaded yet. Open Settings › AI models.' : 'Could not read the card: ' + m);
+    }
+  }
+
   const sugFor = (field: string) => dets.filter((d) => d.field === field || (field === 'contact' && (d.field === 'emails' || d.field === 'phones')));
 
   async function attachPending(id: string) {
@@ -202,6 +241,8 @@ export default function LeadEdit({ leadId, draftId }: { leadId?: string; draftId
       const id = res.lead.leadId;
       if (!leadId) await attachPending(id);
       else await renameCards(id);
+      // v0.15: cards scanned inside the form
+      for (const c of formCards) await addCard(id, c.blob, c.side, { thumb: c.thumb, ocrText: c.ocrText, dHash: c.dHash, scanEngine: c.engine });
       if (note.trim()) await addNote(id, note);
       void learnFromLead(res.lead, scanned, note).catch(() => undefined); // v0.14: personalisation on this phone
       for (const m of res.possible) await logDup(id, m.lead.leadId, 'weak', m.score, 'kept-both');
@@ -272,6 +313,22 @@ export default function LeadEdit({ leadId, draftId }: { leadId?: string; draftId
         </div>
       )}
 
+      {/* v0.15: scan a card from inside the form; it fills only what is still empty */}
+      {!draft && (
+        <div className="panel form-scan">
+          <div className="form-scan-row">
+            <span className="grow"><b>Scan a card</b><small className="muted"> · fills only empty fields; what you typed stays</small></span>
+            <label className={'btn' + (scanning === 'Reading the card…' ? ' disabled' : '')}>
+              {formCards.length ? 'Scan another side' : 'Scan card'}
+              <input type="file" accept="image/*" capture="environment" hidden disabled={scanning === 'Reading the card…'} onChange={(e) => { void scanInForm(e.target.files?.[0]); e.target.value = ''; }} />
+            </label>
+          </div>
+          {scanning && <p className={'small ' + (scanning.endsWith('…') ? 'muted' : 'bad')}>{scanning}</p>}
+          {formCards.length > 0 && <div className="thumbs">{formCards.map((c, i) => <ImgBlob key={i} blob={c.thumb ?? c.blob} alt={`Card ${c.side}`} className="thumb" />)}</div>}
+          {scanLeft.length > 0 && <div className="chips">{scanLeft.map((u, i) => <button key={i} className="chip" onClick={() => setNote((n) => (n ? n + '\n' : '') + u)}>{u}</button>)}</div>}
+        </div>
+      )}
+      {!draft && <ScanChecks checks={lead.checks} />}
       {draft && <ScanChecks checks={lead.checks} />}
       {draft && (
         <div className="panel">

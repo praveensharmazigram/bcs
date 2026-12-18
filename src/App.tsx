@@ -27,6 +27,7 @@ const Help = lazy(() => import('./ui/screens/Help'));
 const Reports = lazy(() => import('./ui/screens/Reports'));
 const Backup = lazy(() => import('./ui/screens/Backup'));
 import Icon from './ui/components/Icon';
+import CodeRain from './ui/components/CodeRain';
 import ScanSheet from './ui/components/ScanSheet';
 import BitFab from './ui/components/BitFab';
 import { db } from './db/schema';
@@ -39,7 +40,7 @@ import { startTour, useTourStep } from './ui/tour';
 import { takeTourRequest, inDemoMode, onSampleData, exitDemo } from './demo/mode';
 // v0.13: theme switch in the top bar of every screen
 import { ThemeButton, ThemePickerHost, openThemePicker, Swatch } from './ui/components/ThemePicker';
-import { useLook, themeDef, shownTheme } from './ui/look';
+import { useLook, themeDef, shownTheme, setLook } from './ui/look';
 // v0.14: online state, toasts, install and the keep-your-data-safe sheet
 import Toasts from './ui/components/Toasts';
 import { OnlinePill, InstallCard, SafetySheetHost } from './ui/components/Safety';
@@ -126,8 +127,12 @@ function Shell({ screen, a, view, toReview, scan, setScan }: { screen: string; a
         )}
         <span className="grow" />
         <OnlinePill />
+        {/* v0.15: sound on/off, only in the Cipher theme */}
+        <SoundButton />
         <ThemeButton />
       </header>
+      {/* v0.15: falling code behind the screens in the Cipher theme (also runs its background sounds) */}
+      <CodeRain />
       {/* v0.15: a bar that stays on every screen (also during the tour) while the demo runs, so nobody forgets to leave it */}
       {inDemoMode() && (
         <div className="demo-exit" role="status">
@@ -172,7 +177,8 @@ function ThemeRow() {
   return (
     <button className="mrow" onClick={openThemePicker}>
       <span className="mrow-ic"><Swatch t={t} size="dot" /></span>
-      <span className="grow"><b>Theme</b><small>Now: {t.label} · Neon Grid, Dark or Light</small></span>
+      {/* v0.14: <span className="grow"><b>Theme</b><small>Now: {t.label} · Neon Grid, Dark or Light</small></span> */}
+      <span className="grow"><b>Theme</b><small>Now: {t.label} · Cipher, Dark or Light</small></span>
       <Icon name="chevron" size={18} className="muted" />
     </button>
   );
@@ -343,3 +349,16 @@ function More({ toReview }: { toReview: number }) {
 // v0.10:     </div>
 // v0.10:   );
 // v0.10: }
+
+/** v0.15: speaker button in the top bar, shown only in the Cipher theme; sound is off until tapped */
+function SoundButton() {
+  const look = useLook();
+  if (themeDef().style !== 'neon') return null;
+  const on = look.sound === true;
+  return (
+    <button className="iconbtn sound-btn" aria-pressed={on} aria-label={on ? 'Sound on. Tap to turn it off' : 'Sound off. Tap to turn it on'} title={on ? 'Sound on' : 'Sound off'}
+      onClick={() => setLook({ sound: !on })}>
+      <Icon name={on ? 'sound' : 'mute'} size={18} />
+    </button>
+  );
+}

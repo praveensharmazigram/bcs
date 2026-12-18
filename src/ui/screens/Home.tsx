@@ -1,5 +1,5 @@
 // Business Card Scanner (BCS) · © 2026 Praveen Sharma. All rights reserved.
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/schema';
 import { go } from '../router';
@@ -8,7 +8,9 @@ import Icon from '../components/Icon';
 import Avatar, { ago } from '../components/Avatar';
 import { useDupCount, startOfToday } from '../counts';
 import { useLook } from '../look';
-import { quoteOfDay } from '../../content/quotes';
+// v0.15: import { quoteOfDay } from '../../content/quotes';
+import QuoteCard from '../components/QuoteCard';
+import { ShareImage } from '../components/ShareImage';
 // v0.14: data safety and install
 import { BackupCard, InstallCard } from '../components/Safety';
 import { useOnline } from '../../services/online';
@@ -27,7 +29,8 @@ export default function Home({ onScan }: { onScan: (mode?: 'voice') => void }) {
   const dups = useDupCount();
   const look = useLook();
   const online = useOnline();
-  const thought = useMemo(() => quoteOfDay(), []);
+  // v0.15: const thought = useMemo(() => quoteOfDay(), []); (the moving quote card picks its own)
+  const statsRef = useRef<HTMLDivElement>(null);
   const notes = useLiveQuery(() => db.notes.orderBy('createdAt').reverse().limit(6).toArray(), [], []);
   const voice = useLiveQuery(() => db.voice.orderBy('createdAt').reverse().limit(4).toArray(), [], []);
   const cards = useLiveQuery(() => db.cards.orderBy('createdAt').reverse().limit(4).toArray(), [], []);
@@ -80,11 +83,15 @@ export default function Home({ onScan }: { onScan: (mode?: 'voice') => void }) {
           : needsInfo ? `${needsInfo} lead${needsInfo > 1 ? 's need' : ' needs'} a detail or two.`
           : leads.length ? `All ${leads.length} leads are in shape. Scan the next card when you are ready.` : 'Scan your first card and I will read it for you, no internet needed.')} />
 
+      {/* v0.15: today's numbers can be shared as one picture (WhatsApp status, mail…) */}
+      <div ref={statsRef} className="stats-share">
+      <div className="share-head"><span className="path">{settings?.userName ? settings.userName + ' · ' : ''}{new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}{settings?.currentEvent ? ' · ' + settings.currentEvent : ''}</span><ShareImage target={statsRef} name="today numbers" label="Share today's numbers as a picture" /></div>
       <div className="stats">
         {tile('leads/today', 'clock', todayN, 'Added today')}
         {tile(topQuality ? 'leads/q:' + encodeURIComponent(topQuality) : 'leads', 'fire', topN, (topQuality || 'Top') + ' leads', 'hot')}
         {tile('review', 'inbox', toReview, 'Waiting in Review', toReview ? 'cyan' : '')}
         {tile('duplicates', 'dup', dups, 'Possible duplicates', dups ? 'warn' : '')}
+      </div>
       </div>
 
       {/* v0.14: is the data safe, and is the app installed */}
@@ -98,13 +105,15 @@ export default function Home({ onScan }: { onScan: (mode?: 'voice') => void }) {
       )}
 
       {/* v0.11: thought for today, with a little leaf touch (Settings > Look turns it off) */}
-      {look.fun && (
-        <div className="thought" aria-label="Thought for today">
-          <span className="thought-leaf" aria-hidden="true">🌿</span>
-          <span className="grow"><span className="path">thought for today</span><span className="thought-t">{thought}</span></span>
-          <span className="thought-flower" aria-hidden="true">🌸</span>
-        </div>
-      )}
+      {/* v0.14: {look.fun && ( */}
+      {/* v0.14: <div className="thought" aria-label="Thought for today"> */}
+      {/* v0.14: <span className="thought-leaf" aria-hidden="true">🌿</span> */}
+      {/* v0.14: <span className="grow"><span className="path">thought for today</span><span className="thought-t">{thought}</span></span> */}
+      {/* v0.14: <span className="thought-flower" aria-hidden="true">🌸</span> */}
+      {/* v0.14: </div> */}
+      {/* v0.14: )} */}
+      {/* v0.15: a moving card with a new quote every few seconds, swipe, pause and share as a picture */}
+      {look.fun && <QuoteCard />}
 
       <h2>Quick actions</h2>
       <div className="quick">

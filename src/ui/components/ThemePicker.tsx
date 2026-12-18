@@ -58,7 +58,8 @@ export function ThemeButton() {
       {hint && (
         <button className="tp-hint" onClick={open}>
           <Face mood="happy" />
-          <span>Pick your look here: Neon Grid, Dark or Light.</span>
+          {/* v0.14: <span>Pick your look here: Neon Grid, Dark or Light.</span> */}
+          <span>Pick your look here: Cipher, Dark or Light.</span>
         </button>
       )}
     </span>

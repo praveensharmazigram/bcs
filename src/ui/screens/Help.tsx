@@ -51,7 +51,8 @@ const SECTIONS: Sec[] = [
   { id: 'profile', icon: 'settings', title: 'Profile and settings', body: [
     'Profile: your name, email, phone, role and team. Only your name is shared with linked phones.',
     // v0.13: 'Settings: themes, Bit and his voice, quotes and emoji, custom fields, dropdown values, lead ID format, required fields and AI models.'] },
-    'Theme: tap the theme button at the top right of any screen to pick Neon Grid, Dark, Light or Phone setting. It is also in the Menu and Settings.',
+    // v0.14: 'Theme: tap the theme button at the top right of any screen to pick Neon Grid, Dark, Light or Phone setting. It is also in the Menu and Settings.',
+    'Theme: tap the theme button at the top right of any screen to pick Cipher, Dark, Light or Phone setting. Cipher has falling code and soft sounds (off until you tap the speaker). It is also in Setup and Settings.',
     'Settings: themes, Bit and his voice, quotes and emoji, custom fields, dropdown values, lead ID format, required fields and AI models.'] },
   { id: 'bit', icon: 'bolt', title: 'Bit, the buddy bot', body: [
     'Bit floats above the tab bar. A dot means he has something to tell you about this screen. Tap him for tips, a quote or help.',

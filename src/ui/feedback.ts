@@ -8,9 +8,13 @@
  */
 import { getLook, themeDef } from './look';
 
+// v0.14: export function soundOn(): boolean {
+// v0.14:   const l = getLook();
+// v0.14:   return l.sound ?? themeDef().style === 'neon';
+// v0.14: }
+/** v0.15: sound belongs to the Cipher theme only, and is off until switched on there */
 export function soundOn(): boolean {
-  const l = getLook();
-  return l.sound ?? themeDef().style === 'neon';
+  return themeDef().style === 'neon' && getLook().sound === true;
 }
 export function vibrateOn(): boolean { return getLook().vibrate !== false; }
 

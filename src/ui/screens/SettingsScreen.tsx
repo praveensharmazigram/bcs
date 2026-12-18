@@ -12,7 +12,8 @@ import { go } from '../router';
 import ModelsPanel from '../components/ModelsPanel';
 import { APP_VERSION } from '../../services/export';
 // v0.10: import { useLook, setLook, type ThemePref } from '../look';
-import { useLook, setLook, THEMES, type ThemePref } from '../look';
+import { useLook, setLook, THEMES, themeDef, type ThemePref } from '../look';
+import { QUOTE_CATEGORIES } from '../../content/famousQuotes';
 import { openThemePicker } from '../components/ThemePicker';
 // v0.14: notifications and what BCS has learned
 import { useNotifyPrefs, setNotifyPrefs, notifyPermission, askNotifyPermission, notify, type NotifyPrefs } from '../../services/notify';
@@ -199,7 +200,14 @@ export default function SettingsScreen() {
         <label className="check"><input type="checkbox" checked={look.buddy} onChange={(e) => setLook({ buddy: e.target.checked })} /> Show Bit, the buddy bot (greetings, scan updates, missing-detail nudges and tips)</label>
         <label className="check"><input type="checkbox" checked={look.voice} disabled={!look.buddy} onChange={(e) => setLook({ voice: e.target.checked })} /> Let Bit speak out loud (uses the phone's own offline voice)</label>
         <label className="check"><input type="checkbox" checked={look.fun} onChange={(e) => setLook({ fun: e.target.checked })} /> Quotes, emoji and flower touches (thought for the day, Bit's moods)</label>
-        <label className="check"><input type="checkbox" checked={soundOn()} onChange={(e) => { setLook({ sound: e.target.checked }); if (e.target.checked) tick(); }} /> Soft sound on taps (on by default in Neon Grid)</label>
+        {/* v0.15: which kinds of quotes the moving Home card shows (none picked = all) */}
+        {look.fun && <div className="quote-cats"><p className="small muted">Quote categories on Home{look.quoteCats?.length ? '' : ' (all)'}</p><div className="chips">{QUOTE_CATEGORIES.map(([k, l]) => {
+          const sel = look.quoteCats ?? [];
+          return <button key={k} className={'chip sm' + (sel.includes(k) ? ' on' : '')} aria-pressed={sel.includes(k)} onClick={() => setLook({ quoteCats: sel.includes(k) ? sel.filter((x) => x !== k) : [...sel, k] })}>{l}</button>;
+        })}</div></div>}
+        {/* v0.14: <label className="check"><input type="checkbox" checked={soundOn()} onChange={(e) => { setLook({ sound: e.target.checked }); if (e.target.checked) tick(); }} /> Soft sound on taps (on by default in Neon Grid)</label> */}
+        {/* v0.15: sound is part of the Cipher theme only: soft background sounds and tap sounds, off until switched on */}
+        {themeDef().style === 'neon' && <label className="check"><input type="checkbox" checked={look.sound === true} onChange={(e) => { setLook({ sound: e.target.checked }); if (e.target.checked) tick(); }} /> Sound in Cipher: soft background sounds and taps (off by default; also the speaker button at the top)</label>}
         <label className="check"><input type="checkbox" checked={vibrateOn()} onChange={(e) => { setLook({ vibrate: e.target.checked }); if (e.target.checked) buzz(20); }} /> Short vibration on taps (Android; iPhone does not allow it for web apps)</label>
             </>)}
 

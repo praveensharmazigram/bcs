@@ -179,3 +179,15 @@ export function randomQuote(): string { return quoteAt(Math.floor(Math.random() 
 
 /** A small emoji for Bit's mood, used when quotes and emoji are on. */
 export const MOOD_EMOJI: Record<string, string> = { happy: '🙂', party: '🎉', alert: '👀', scan: '🔍', think: '🤔' };
+
+// ---- v0.15: one pool for the moving Home quote card: famous quotes (with authors) plus the lines above ----
+import { FAMOUS, type QuoteCategory } from './famousQuotes';
+export interface PoolQuote { text: string; author?: string; cat: QuoteCategory }
+let ownCache: PoolQuote[] | null = null;
+/** Every quote in the chosen categories (all when none chosen). The app's own lines count as Sales and networking. */
+export function quotePool(cats?: string[]): PoolQuote[] {
+  ownCache ??= Array.from({ length: QUOTE_COUNT }, (_, i) => ({ text: quoteAt(i), cat: 'sales' as QuoteCategory }));
+  const all: PoolQuote[] = [...FAMOUS, ...ownCache];
+  const pick = cats?.length ? all.filter((q) => cats.includes(q.cat)) : all;
+  return pick.length ? pick : all;
+}

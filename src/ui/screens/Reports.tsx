@@ -6,7 +6,9 @@
  * Each chart is one series, in the theme's accent colour; hover or long-press a bar for its exact value,
  * or switch to the table view.
  */
-import { useEffect, useMemo, useState } from 'react';
+// v0.14: import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ShareImage } from '../components/ShareImage';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/schema';
 import type { Lead } from '../../db/types';
@@ -34,9 +36,11 @@ function count(leads: Lead[], key: (l: Lead) => string | undefined, empty = 'Not
 function HBars({ title, bars, total, table, onPick }: { title: string; bars: Bar[]; total: number; table: boolean; onPick?: (b: Bar) => void }) {
   const shown = bars.length > 8 ? [...bars.slice(0, 7), { label: `Other (${bars.length - 7})`, n: bars.slice(7).reduce((a, b) => a + b.n, 0) }] : bars;
   const max = Math.max(1, ...shown.map((b) => b.n));
+  const ref = useRef<HTMLElement>(null); // v0.15: share this chart as a picture
   return (
-    <section className="rpt-card" aria-label={title}>
-      <h3>{title}</h3>
+    <section ref={ref} className="rpt-card" aria-label={title}>
+      {/* v0.14: <h3>{title}</h3> */}
+      <div className="share-head"><h3>{title}</h3><ShareImage target={ref} name={'report ' + title} label={'Share ' + title + ' as a picture'} /></div>
       {!shown.length ? <p className="muted small">No leads in this view.</p> : table ? (
         <table className="rpt-table"><thead><tr><th>{title.replace(/^By /, '')}</th><th>Leads</th><th>Share</th></tr></thead>
           <tbody>{shown.map((b) => <tr key={b.label}><td>{b.label}</td><td>{b.n}</td><td>{total ? Math.round((b.n / total) * 100) : 0}%</td></tr>)}</tbody></table>
@@ -65,9 +69,11 @@ function Days({ leads, from, to, table }: { leads: Lead[]; from: number; to: num
   const W = 320, H = 120, gap = days.length > 40 ? 1 : 2, bw = Math.max(1, (W - gap * (days.length - 1)) / days.length);
   const fmt = (t: number) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
   const best = days.reduce((a, b) => (b.n > a.n ? b : a), days[0] ?? { t: 0, n: 0 });
+  const ref = useRef<HTMLElement>(null); // v0.15: share this chart as a picture
   return (
-    <section className="rpt-card" aria-label="Leads per day">
-      <h3>Leads per day</h3>
+    <section ref={ref} className="rpt-card" aria-label="Leads per day">
+      {/* v0.14: <h3>Leads per day</h3> */}
+      <div className="share-head"><h3>Leads per day</h3><ShareImage target={ref} name="report leads per day" label="Share Leads per day as a picture" /></div>
       {table ? (
         <table className="rpt-table"><thead><tr><th>Day</th><th>Leads</th></tr></thead><tbody>{days.filter((d) => d.n).reverse().map((d) => <tr key={d.t}><td>{fmt(d.t)}</td><td>{d.n}</td></tr>)}</tbody></table>
       ) : (
@@ -94,6 +100,7 @@ function Days({ leads, from, to, table }: { leads: Lead[]; from: number; to: num
 }
 
 export default function Reports() {
+  const kpiRef = useRef<HTMLDivElement>(null); // v0.15: share the numbers as a picture
   const all = useLiveQuery(() => db.leads.where('deleted').equals(0).toArray(), [], [] as Lead[]);
   const drafts = useLiveQuery(() => db.drafts.count(), [], 0);
   const [period, setPeriod] = useState<Period>('30');
@@ -156,7 +163,9 @@ export default function Reports() {
         <button className={'chip sm' + (table ? ' on' : '')} aria-pressed={table} onClick={() => setTable(!table)}>Table view</button>
       </div>
 
-      <div className="kpis">
+      {/* v0.15: the four numbers can be shared as one picture */}
+      <div ref={kpiRef} className="kpis share-wrap">
+        <ShareImage target={kpiRef} name="report numbers" label="Share these numbers as a picture" className="corner" />
         <div className="kpi"><span className="kpi-l">Leads</span><b className="kpi-n">{total}</b><small className="muted">{delta === null ? 'all time' : `${delta >= 0 ? '+' : ''}${delta} vs previous ${period}d`}</small></div>
         <div className="kpi"><span className="kpi-l">{top || 'Top'} leads</span><b className="kpi-n">{hot}</b><small className="muted">{total ? Math.round((hot / total) * 100) : 0}% of leads</small></div>
         <div className="kpi"><span className="kpi-l">Complete</span><b className="kpi-n">{total ? Math.round((complete / total) * 100) : 0}%</b><small className="muted">{total - complete} need details</small></div>

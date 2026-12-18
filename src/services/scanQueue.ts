@@ -265,6 +265,31 @@ async function finish(d: Draft, imgs: { blob: Blob; side: Side }[], lines: OcrLi
   });
 }
 
+/**
+ * v0.15: read one card photo straight away, for "Scan card" inside the lead form (no Review step).
+ * Same steps as the queue: upright, cut to the card, smart scan when unsure, QR codes first, then the card text.
+ */
+export async function scanCardNow(photo: Blob): Promise<{ fields: Partial<Lead>; card: DraftCard; engine: string; unused: string[] }> {
+  const s = await getSettings();
+  const prepared = await downscale(photo, 1800);
+  const up = await readUpright(prepared.blob);
+  const r0 = up.vision ? up : await cropToCard(up);
+  const sr = up.vision ? { lines: r0.lines, engine: VISION_ENGINE } : await smartRead(r0.blob, r0.lines, s.smartScan ?? 'auto');
+  const parsed = parseCard(sr.lines);
+  let fromCodes: Partial<Lead> = {};
+  const codeNotes: string[] = [];
+  for (const c of await readCodes(prepared.blob).catch(() => [] as FoundCode[])) {
+    const pc = parseCodePayload(c.text, c.format, s.defaultCountry);
+    if (pc.isContact) fromCodes = mergeLeadFields(fromCodes, pc.fields);
+    else if (pc.note) codeNotes.push(pc.note);
+  }
+  const fromCard = cardToLead(parsed, s.defaultCountry, sr.engine === OCR_ENGINE ? 'ocr' : 'vlm');
+  const f = (await applyFixes(mergeLeadFields(fromCodes, fromCard))).fields;
+  const checks = [...qrChecks(fromCodes, fromCard), ...(fromCard.checks ?? [])];
+  const card: DraftCard = { blob: r0.blob, side: 'F', thumb: await thumbnail(r0.blob).catch(() => undefined), ocrText: parsed.rawText, dHash: await dHashBlob(r0.blob).catch(() => undefined) };
+  return { fields: checks.length ? { ...f, checks } : f, card, engine: sr.engine, unused: [...codeNotes, ...parsed.unused] };
+}
+
 /** Look for the same card already saved on a lead (or waiting in another draft). */
 export async function findSameCard(dHash: string, selfDraftId?: string): Promise<string | undefined> {
   let hit: string | undefined;

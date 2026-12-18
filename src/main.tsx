@@ -5,6 +5,8 @@ import { registerSW } from 'virtual:pwa-register';
 // v0.14: catch the browser's install offer before the first screen
 import './services/install';
 import App from './App';
+// v0.15: Inter, the font of zigram.tech, bundled so it works offline (latin only, variable weight)
+import '@fontsource-variable/inter/index.css';
 import './ui/styles.css';
 // v0.10: the hacker theme (dark and light) on top of the base styles, applied before the first screen
 import './ui/theme.css';

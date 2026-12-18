@@ -41,7 +41,11 @@ const P: Record<string, string> = {
   select: 'M4 4h16v16H4zM8 12l3 3 5-6',
   filter: 'M4 5h16l-6 8v6l-4-2v-4z',
   sliders: 'M4 7h10M18 7h2M4 17h4M12 17h8M14 4v6M8 14v6',
-  pen: 'M3 21l4-1 12-12-3-3L4 17zM14 6l3 3M15 21h6'
+  pen: 'M3 21l4-1 12-12-3-3L4 17zM14 6l3 3M15 21h6',
+  // v0.15: share (three dots joined), sound on and sound off
+  share: 'M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',
+  sound: 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11',
+  mute: 'M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6'
 };
 
 export default function Icon({ name, size = 22, className }: { name: keyof typeof P | string; size?: number; className?: string }) {

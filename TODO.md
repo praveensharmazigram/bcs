@@ -60,19 +60,20 @@ Source files: `../card_scanner_v8_0.html` (main) and `../image_sorter_v1_16_3.ht
 - [x] **Exit demo always visible:** an amber "Demo mode" bar with an Exit demo button on every screen, also during the tour.
 
 ### Home quote card and sharing as image (asked 2026-12-18)
-- [ ] **Moving quote card:** the "thought for today" card on Home slides up to the next quote every few seconds with a gentle up/down movement; swipe or tap to go to the next one, hold to pause.
-- [ ] **Big quote library, offline:** 1,000–2,000 quotes in categories: Business, Sales, Motivation, Leadership, Professional growth, Work and productivity, Life, Health and wellbeing, Success, Teamwork, Customer service, Learning. Pick categories in Settings › Look and feel; no repeat until all are shown.
+- [x] **Moving quote card:** the "thought for today" card on Home slides up to the next quote every few seconds with a gentle up/down movement; swipe or tap to go to the next one, hold to pause.
+- [x] **Big quote library, offline:** 1,000–2,000 quotes in categories: Business, Sales, Motivation, Leadership, Professional growth, Work and productivity, Life, Health and wellbeing, Success, Teamwork, Customer service, Learning. Pick categories in Settings › Look and feel; no repeat until all are shown.
   - Sources: public-domain authors (e.g. Franklin, Seneca, Aurelius, Emerson, Lincoln) and short original lines, each with its author; no copyrighted collections. Check attributions (many famous quotes are misattributed); unknown ones say "Unknown".
-- [ ] **Share as PNG:** a share button on the quote card, each Home number tile, the status bar and every Reports chart/metric. It makes a PNG of that card in the same look (theme, colours, numbers) and opens the phone's share sheet (or downloads on desktop). Offline, drawn on the phone (no upload).
+- [x] **Share as PNG:** a share button on the quote card, each Home number tile, the status bar and every Reports chart/metric. It makes a PNG of that card in the same look (theme, colours, numbers) and opens the phone's share sheet (or downloads on desktop). Offline, drawn on the phone (no upload).
 
 ### Neon Grid theme (asked 2026-12-18)
-- [ ] **Rename** to one word. Ideas: Cipher, Circuit, Pulse, Synth (owner picks).
-- [ ] **Running code rain** in the background: falling characters, smooth, light on battery (pauses when the app is hidden, and when the phone asks for less motion).
-- [ ] **Ambient sounds:** many soft, varied sounds made on the phone (Web Audio, so no files and works offline), a different one each time, medium volume.
-- [ ] **Sound off by default**, with a Sound on/off switch. These options show and apply only in this theme.
+- [x] **Rename** to one word: **Cipher**. Ideas: Cipher, Circuit, Pulse, Synth (owner picks).
+- [x] **Running code rain** in the background: falling characters, smooth, light on battery (pauses when the app is hidden, and when the phone asks for less motion).
+- [x] **Ambient sounds:** many soft, varied sounds made on the phone (Web Audio, so no files and works offline), a different one each time, medium volume.
+- [x] **Sound off by default**, with a Sound on/off switch. These options show and apply only in this theme.
+- [x] **Light and Dark match zigram.tech** (Inter font, zigram blues and navy); Cipher only takes the font, its colours stay its own.
 
 ### Lead form (asked 2026-12-18)
-- [ ] **Scan a card from the lead form:** when adding a lead by hand, a "Scan card" button in the form opens the camera. The card is read and fills only the empty fields (typed values stay), and the photo is attached to the lead. Also offer "Scan QR" there.
+- [x] **Scan a card from the lead form:** when adding a lead by hand, a "Scan card" button in the form opens the camera. The card is read and fills only the empty fields (typed values stay), and the photo is attached to the lead. Also offer "Scan QR" there.
 
 ### On hold (do nothing until asked)
 - `../card_scanner_v8_0.html` and `../image_sorter_v1_16_3.html`: keep as they are; read them only when the merge item above starts.

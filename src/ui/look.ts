@@ -37,12 +37,19 @@ export interface ThemeDef {
   desc: string; sw: { bg: string; card: string; accent: string; text: string };
 }
 export const THEMES: ThemeDef[] = [
-  { id: 'neon', label: 'Neon Grid', mode: 'dark', style: 'neon', bar: '#05080a', desc: 'Hacker look: green glow, grid and terminal type',
+  // v0.14: { id: 'neon', label: 'Neon Grid', mode: 'dark', style: 'neon', bar: '#05080a', desc: 'Hacker look: green glow, grid and terminal type',
+  // v0.15: renamed Cipher (the id stays 'neon', so a saved choice still works); falling code and optional sounds
+  { id: 'neon', label: 'Cipher', mode: 'dark', style: 'neon', bar: '#05080a', desc: 'A different world: falling code, green glow, terminal type and soft sounds',
     sw: { bg: '#05080a', card: '#0d171b', accent: '#00ff9c', text: '#e2f3ee' } },
-  { id: 'dark', label: 'Dark', mode: 'dark', style: 'plain', bar: '#101318', desc: 'Clean, standard dark',
-    sw: { bg: '#101318', card: '#181c23', accent: '#60a5fa', text: '#e5e7eb' } },
-  { id: 'light', label: 'Light', mode: 'light', style: 'plain', bar: '#f4f6f9', desc: 'Clean, standard light',
-    sw: { bg: '#f4f6f9', card: '#ffffff', accent: '#2563eb', text: '#1f2937' } }
+  // v0.14: { id: 'dark', label: 'Dark', mode: 'dark', style: 'plain', bar: '#101318', desc: 'Clean, standard dark',
+  // v0.14: sw: { bg: '#101318', card: '#181c23', accent: '#60a5fa', text: '#e5e7eb' } },
+  // v0.14: { id: 'light', label: 'Light', mode: 'light', style: 'plain', bar: '#f4f6f9', desc: 'Clean, standard light',
+  // v0.14: sw: { bg: '#f4f6f9', card: '#ffffff', accent: '#2563eb', text: '#1f2937' } }
+  // v0.15: Dark and Light in the zigram.tech colours (navy, ZIGRAM blue, Inter)
+  { id: 'dark', label: 'Dark', mode: 'dark', style: 'plain', bar: '#0b1a33', desc: 'Navy and ZIGRAM blue, like zigram.tech at night',
+    sw: { bg: '#0a1737', card: '#0e204e', accent: '#4d8dff', text: '#e9ecef' } },
+  { id: 'light', label: 'Light', mode: 'light', style: 'plain', bar: '#f4f7f9', desc: 'Clean white and ZIGRAM blue, like zigram.tech',
+    sw: { bg: '#f4f7f9', card: '#ffffff', accent: '#1e6fff', text: '#0d1b44' } }
 ];
 /** v0.13: the look the app opens in until someone picks another */
 // v0.13: export const DEFAULT_THEME = 'neon';
@@ -55,7 +62,9 @@ export type ThemePref = 'system' | string;
 /** v0.13: picked = a theme was chosen by hand (so the one-time switch to Neon Grid never overrides a choice) */
 // v0.13: export interface Look { theme: ThemePref; buddy: boolean; voice: boolean; fun: boolean; picked?: boolean }
 /** v0.15: sound = tap sound (unset: on in Neon Grid only), vibrate = short buzz on taps (on unless switched off) */
-export interface Look { theme: ThemePref; buddy: boolean; voice: boolean; fun: boolean; picked?: boolean; sound?: boolean; vibrate?: boolean }
+// v0.15a: export interface Look { theme: ThemePref; buddy: boolean; voice: boolean; fun: boolean; picked?: boolean; sound?: boolean; vibrate?: boolean }
+/** v0.15: quoteCats = quote categories for the Home card (none = all) */
+export interface Look { theme: ThemePref; buddy: boolean; voice: boolean; fun: boolean; picked?: boolean; sound?: boolean; vibrate?: boolean; quoteCats?: string[] }
 
 const KEY = 'bcs.look';
 // v0.10: let mem: Look = { theme: 'system', buddy: true };
