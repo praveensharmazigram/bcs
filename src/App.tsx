@@ -170,10 +170,15 @@ function ThemeRow() {
   );
 }
 
+const ago = (t: number) => { const m = Math.round((Date.now() - t) / 60000); return m < 60 ? `${Math.max(1, m)}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
+
 /** v0.11: the Menu tab, grouped by what you do. */
 function More({ toReview }: { toReview: number }) {
   const s = useLiveQuery(() => db.settings.get('settings'));
   const dups = useDupCount();
+  // v0.15: counts for the tiles at the top
+  const leadCount = useLiveQuery(() => db.leads.where('deleted').equals(0).count(), [], 0);
+  const lastBackup = useLiveQuery(async () => { const l = (await db.kv.get('backupLog'))?.value as { at: number }[] | undefined; return l?.length ? l[l.length - 1].at : 0; }, [], 0);
   const item = (to: string, icon: string, label: string, sub: string, badge?: number) => (
     <button className="mrow" onClick={() => go(to)}>
       <span className="mrow-ic"><Icon name={icon} /></span>
@@ -203,6 +208,18 @@ function More({ toReview }: { toReview: number }) {
         </div>
         <Icon name="chevron" size={18} className="muted" />
       </button>
+      {/* v0.15: what needs attention at a glance, then one-tap shortcuts */}
+      <div className="setup-tiles">
+        <button className={'setup-tile' + (toReview ? ' hot' : '')} onClick={() => go('review')}><b>{toReview}</b><span>To review</span></button>
+        <button className={'setup-tile' + (dups ? ' warn' : '')} onClick={() => go('duplicates')}><b>{dups}</b><span>Duplicates</span></button>
+        <button className="setup-tile" onClick={() => go('leads')}><b>{leadCount}</b><span>Leads</span></button>
+        <button className={'setup-tile' + (lastBackup ? '' : ' warn')} onClick={() => go('backup')}><b>{lastBackup ? ago(lastBackup) : 'never'}</b><span>Last backup</span></button>
+      </div>
+      <div className="setup-grid">
+        {([['reports', 'history', 'Reports'], ['export', 'export', 'Export'], ['backup', 'check', 'Backup'], ['settings', 'settings', 'Settings'], ['team', 'team', 'Team'], ['codes', 'qr', 'QR maker'], ['profile', 'pen', 'Profile'], ['help', 'note', 'Help']] as const).map(([to, ic, l]) => (
+          <button key={to} className="setup-q" onClick={() => go(to)}><span className="setup-q-ic"><Icon name={ic} /></span>{l}</button>
+        ))}
+      </div>
       {/* v0.14: four open groups (Work, Safety, Tools, App), each an <h2> over a <div className="mgroup">.
           v0.15: the same items in groups that fold; only Work, the one used most, starts open. */}
       {section('Work', true,
@@ -215,6 +232,9 @@ function More({ toReview }: { toReview: number }) {
       {section('Safety', false,
         <>
           {item('backup', 'check', 'Backup and safety', 'Back up, restore, storage and what survives what')}
+          {/* v0.15: restore and reset are easy to find */}
+          {item('backup', 'history', 'Restore from a backup', 'Bring leads back from a backup file')}
+          {item('backup', 'trash', 'Reset and clear', 'Reset settings, clear data or backups, start fresh')}
           {item('install', 'plus', 'Install app', 'Add BCS to your home screen')}
         </>)}
       {section('Tools', false,
