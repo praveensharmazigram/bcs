@@ -9,13 +9,15 @@ import { saveLead, getLead, applyChanges } from '../../db/repos/leads';
 import { detectFromText, type Detection } from '../../parse/noteDetector';
 import NoteSuggestions from '../components/NoteSuggestions';
 import { go } from '../router';
-import { ImgBlob, AudioBlob } from '../components/MediaThumb';
+// v0.14: import { ImgBlob, AudioBlob } from '../components/MediaThumb';
+import { ImgBlob } from '../components/MediaThumb';
 import { QualityBadge, SourceBadge } from '../components/Badge';
 import VoiceRecorder from '../components/VoiceRecorder';
 import { FIELD_LABELS } from '../../services/missing';
 import Buddy from '../components/Buddy';
 import CodeImage from '../components/CodeImage';
-import VoiceTranscript from '../components/VoiceTranscript';
+// v0.14: import VoiceTranscript from '../components/VoiceTranscript';
+import VoiceList from '../components/VoiceList';
 import { leadToVCard } from '../../parse/codeParser';
 import PresenceBanner from '../components/PresenceBanner';
 import Avatar, { ago } from '../components/Avatar';
@@ -246,16 +248,8 @@ export default function LeadDetail({ leadId, tab = 'info', action }: { leadId: s
       {tab === 'voice' && (
         <div>
           <button className="addbar" onClick={() => setSheet('voice')}><Icon name="mic" /> Record a voice note</button>
-          <div className="timeline">
-            {voice.map((v) => (
-              <div key={v.id} className="note">
-                <div className="mono small">{v.fileName} · {v.durationSec ?? 0}s</div>
-                <AudioBlob blob={v.blob} />
-                <VoiceTranscript v={v} />
-              </div>
-            ))}
-            {!voice.length && <p className="muted small center">No voice notes yet.</p>}
-          </div>
+          {/* v0.14: a timeline of <div className="note"> with the file name, <AudioBlob> and <VoiceTranscript> for each voice note */}
+          <VoiceList leadId={leadId} empty="No voice notes yet." />
         </div>
       )}
 

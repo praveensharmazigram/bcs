@@ -19,5 +19,7 @@ export function ImgBlob({ blob, alt, className, onClick }: { blob?: Blob; alt: s
 
 export function AudioBlob({ blob }: { blob: Blob }) {
   const url = useObjectUrl(blob);
-  return url ? <audio controls src={url} preload="none" /> : null;
+  // v0.14: return url ? <audio controls src={url} preload="none" /> : null;
+  // v0.15: load the length up front so the player shows it, and fill the width
+  return url ? <audio className="voice-player" controls src={url} preload="metadata" /> : null;
 }

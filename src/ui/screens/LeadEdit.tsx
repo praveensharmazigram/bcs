@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import VoiceList from '../components/VoiceList';
 import { db } from '../../db/schema';
 import type { Lead, CustomFieldDef, Settings, Draft } from '../../db/types';
 import { emptyLead, saveLead, getLead, addNote, addCard, addVoice, mergeLeads, renameCards, logDup } from '../../db/repos/leads';
@@ -256,6 +257,8 @@ export default function LeadEdit({ leadId, draftId }: { leadId?: string; draftId
       </div>
       {leadId && <p className="muted mono">{leadId}</p>}
       {leadId && <PresenceBanner leadId={leadId} editing />}
+      {/* v0.15: hear the lead's voice notes (with transcript and summary) while editing */}
+      {leadId && <details className="panel voice-edit"><summary><b>Voice notes</b> <span className="muted small">· play, read or redo a transcript</span></summary><VoiceList leadId={leadId} empty="No voice notes for this lead yet." /></details>}
 
       {!leadId && (pending.cards.length > 0 || pending.voice.length > 0) && (
         <div className="panel">

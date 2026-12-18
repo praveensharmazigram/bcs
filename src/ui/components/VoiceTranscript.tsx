@@ -4,6 +4,7 @@ import type { VoiceNote } from '../../db/types';
 import { queueVoice, saveTranscript } from '../../services/transcribeQueue';
 import { learnTranscript } from '../../services/learn';
 import { go } from '../router';
+import { LANG_LABEL } from '../../utils/hinglish';
 
 /** Transcript of one voice note: status, Transcribe button, and in-place editing. */
 export default function VoiceTranscript({ v }: { v: VoiceNote }) {
@@ -24,17 +25,34 @@ export default function VoiceTranscript({ v }: { v: VoiceNote }) {
       </div>
     );
   }
+  // v0.15: language shown on every transcript, a short summary, and a way to redo it in another language
+  const redo = (
+    <label className="voice-lang">
+      <span className="small muted">{v.transcript ? 'Redo as' : 'Language'}</span>
+      <select value="" onChange={(e) => { if (e.target.value) void queueVoice(v.id, e.target.value); }}>
+        <option value="">choose…</option>
+        {['auto', 'en', 'hi', 'hinglish', 'translate'].map((k) => <option key={k} value={k}>{LANG_LABEL[k]}</option>)}
+      </select>
+    </label>
+  );
   if (v.transcript) {
     return (
       <div>
+        {/* v0.14: <p>{v.transcript}</p> */}
+        {v.language && LANG_LABEL[v.language] && <span className="pill lang-pill">{LANG_LABEL[v.language]}</span>}
         <p>{v.transcript}</p>
-        <button className="link" onClick={() => setEdit(true)}>Edit transcript</button>
+        {v.summary && v.summary !== v.transcript.trim() && <p className="small voice-sum"><b>Summary:</b> {v.summary}</p>}
+        <div className="voice-acts">
+          <button className="link" onClick={() => setEdit(true)}>Edit transcript</button>
+          {redo}
+        </div>
       </div>
     );
   }
   return (
     <div>
       {v.status === 'failed' && <p className="bad small">Transcription failed: {v.error}</p>}
+      {redo}
       <button className="btn sm" onClick={() => void queueVoice(v.id)}>Transcribe</button>{' '}
       <button className="link" onClick={() => setEdit(true)}>Type it instead</button>
       <p className="muted small">Needs the voice model once: <button className="link" onClick={() => go('settings/models')}>Settings &gt; AI models</button></p>

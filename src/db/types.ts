@@ -84,6 +84,8 @@ export interface VoiceNote extends BaseRec {
   status: 'saved' | 'queued' | 'transcribing' | 'done' | 'failed';
   /** v0.4: language the speech model detected or was told to use */
   language?: string;
+  /** v0.15: language picked for this recording ('auto' | 'en' | 'hi' | 'hinglish' | 'translate'); else the Settings one */
+  langWanted?: string;
   /** v0.4: the Note (kind 'voice-transcript') that mirrors this transcript, so exports include it */
   noteId?: string;
   error?: string;

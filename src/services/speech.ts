@@ -4,6 +4,7 @@
  * the browser cache ("transformers-cache"); after that, transcription needs no network.
  */
 import { DEMO } from '../demo/flag';
+import { toRoman, detectLanguage } from '../utils/hinglish';
 
 export interface SpeechModel { id: string; label: string; approxMB: number; profile: 'lite' | 'standard' | 'max' }
 
@@ -100,7 +101,11 @@ export async function transcribe(blob: Blob, modelId: string, language = 'auto')
   await loadSpeech(modelId);
   const audio = await decodeTo16kMono(blob);
   const task = language === 'translate' ? 'translate' : 'transcribe';
-  const lang = language === 'auto' || language === 'translate' ? undefined : language;
+  // v0.14: const lang = language === 'auto' || language === 'translate' ? undefined : language;
+  // v0.15: Hinglish is heard as Hindi, then written in Roman letters
+  const lang = language === 'auto' || language === 'translate' ? undefined : language === 'hinglish' ? 'hi' : language;
   const r = await call({ type: 'transcribe', audio, language: lang, task }, [audio.buffer]);
-  return { text: r.text, language: language === 'translate' ? 'en' : lang };
+  // v0.14: return { text: r.text, language: language === 'translate' ? 'en' : lang };
+  if (language === 'hinglish') return { text: toRoman(r.text), language: 'hinglish' };
+  return { text: r.text, language: language === 'translate' ? 'en' : detectLanguage(r.text) };
 }

@@ -168,6 +168,8 @@ export default function SettingsScreen() {
           <option value="auto">Detect automatically</option>
           <option value="en">English</option>
           <option value="hi">Hindi</option>
+          {/* v0.15 */}
+          <option value="hinglish">Hinglish (Hindi and English, in Roman letters)</option>
           <option value="translate">Any language, written in English</option>
         </select></label>
       <label className="field"><span>Model profile</span>
