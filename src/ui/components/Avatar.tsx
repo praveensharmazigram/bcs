@@ -10,7 +10,10 @@ export function initials(name?: string, company?: string) {
   const parts = src.split(/\s+/).filter(Boolean);
   return ((parts[0]?.[0] ?? '?') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
 }
-export default function Avatar({ id, name, company, size = 44 }: { id: string; name?: string; company?: string; size?: number }) {
+// v0.11: export default function Avatar({ id, name, company, size = 44 }: { id: string; name?: string; company?: string; size?: number }) {
+// v0.17: an optional photo replaces the initials
+export default function Avatar({ id, name, company, size = 44, photo }: { id: string; name?: string; company?: string; size?: number; photo?: string }) {
+  if (photo) return <img className="avatar avatar-photo" src={photo} alt="" width={size} height={size} style={{ width: size, height: size }} />;
   return (
     <span className="avatar" style={{ ['--h' as string]: hueOf(id), width: size, height: size, fontSize: Math.round(size * 0.36) }} aria-hidden="true">
       {initials(name, company)}

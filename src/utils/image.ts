@@ -49,6 +49,17 @@ export async function rotateBlob(blob: Blob, deg: 90 | 180 | 270): Promise<{ blo
   return { blob: await toBlob(c), width: w, height: h };
 }
 
+/** v0.17: a centred square cut of a photo, shrunk to size x size, as a JPEG data URL (for the profile photo) */
+export async function squarePhoto(blob: Blob, size = 256): Promise<string> {
+  const bmp = await loadBitmap(blob);
+  const side = Math.min(bmp.width, bmp.height);
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  c.getContext('2d')!.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, size, size);
+  bmp.close?.();
+  return c.toDataURL('image/jpeg', 0.85);
+}
+
 export async function thumbnail(blob: Blob, maxSide = 360): Promise<Blob> {
   return (await downscale(blob, maxSide)).blob;
 }

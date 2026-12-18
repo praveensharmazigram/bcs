@@ -79,6 +79,12 @@ const PHONE_HTTPS = process.env.BCS_HTTPS === '1'
 
 export default defineConfig({
   base: './',
+  // v0.17: dev server only: pre-bundling the card reader breaks its worker ("OCR worker failed"), so it is left as is;
+  // its plain CommonJS helpers are still pre-bundled. Does not change `npm run build`.
+  optimizeDeps: {
+    exclude: ['@paddleocr/paddleocr-js'],
+    include: ['@paddleocr/paddleocr-js > clipper-lib', '@paddleocr/paddleocr-js > js-yaml', '@paddleocr/paddleocr-js > @techstark/opencv-js']
+  },
   // v0.14: HTTPS for phone testing only; plain `npm run dev` is unchanged
   ...(PHONE_HTTPS ? { server: { https: PHONE_HTTPS, host: true }, preview: { https: PHONE_HTTPS, host: true } } : {}),
   // v0.9: preview build settings

@@ -1,7 +1,16 @@
 // Business Card Scanner (BCS) · © 2026 Praveen Sharma. All rights reserved.
 import type { OcrLine, ParsedCard, ParsedPhone } from './types';
 import { TITLE_WORDS, COMPANY_WORDS, ADDRESS_WORDS, DEPARTMENT_WORDS, PHONE_LABELS } from './dictionaries';
-import { normalizeEmail, normalizeWebsite, fixDigitSlips, domainOf, PUBLIC_MAIL_DOMAINS } from '../services/normalize';
+// v0.14: import { normalizeEmail, normalizeWebsite, fixDigitSlips, domainOf, PUBLIC_MAIL_DOMAINS } from '../services/normalize';
+import { normalizeEmail, normalizeWebsite, fixDigitSlips, domainOf, PUBLIC_MAIL_DOMAINS, companyFromDomain } from '../services/normalize';
+
+// v0.17: words that show a line is a label or a slogan, never a person's name ("Contact our team", "Visit us at")
+const NOT_NAME = new Set(['contact', 'visit', 'us', 'our', 'team', 'www', 'org', 'badge', 'delegate', 'visitor', 'speaker', 'exhibitor',
+  'partner', 'system', 'systems', 'mobile', 'email', 'location', 'official', 'add', 'call', 'scan', 'follow', 'welcome', 'thank', 'thanks',
+  'simplifying', 'digital', 'powered', 'by', 'the', 'and', 'for', 'with', 'your', 'live', 'more', 'less', 'bank', 'fest', 'expo', 'summit']);
+// v0.17: shared mailbox names, so "info@" or "sales@" never becomes a person's name
+const GENERIC_MAIL = new Set(['info', 'sales', 'contact', 'contactus', 'hello', 'admin', 'office', 'support', 'enquiry', 'enquiries', 'mail',
+  'team', 'hr', 'careers', 'cto', 'ceo', 'founders', 'founder', 'marketing', 'accounts', 'service', 'care', 'help', 'business']);
 
 const EMAIL_RE = /[A-Za-z0-9._%+-]+\s?(?:@|\(at\)|\[at\])\s?[A-Za-z0-9-]+(?:\s?\.\s?[A-Za-z0-9-]+)*\s?[.,]\s?[A-Za-z]{2,}/gi;
 const LINKEDIN_RE = /(?:https?:\/\/)?(?:[a-z]{2,3}\.)?linkedin\.com\/(?:in|company|pub)\/[A-Za-z0-9_%-]+\/?/gi;
@@ -89,10 +98,18 @@ export function parseCard(input: OcrLine[]): ParsedCard {
 
   const domain = [...out.websites.map(domainOf), ...out.emails.map(domainOf)].find((d) => d && !PUBLIC_MAIL_DOMAINS.has(d));
   const sld = domain ? domain.split('.')[0].replace(/[^a-z0-9]/g, '') : '';
-  const localTokens = (out.emails[0]?.split('@')[0] ?? '').split(/[._-]+/).filter((x) => x.length > 1 && !/\d/.test(x));
+  // v0.14: const localTokens = (out.emails[0]?.split('@')[0] ?? '').split(/[._-]+/).filter((x) => x.length > 1 && !/\d/.test(x));
+  // v0.17: the first personal mailbox (not info@, sales@ ...) gives name hints
+  const personal = out.emails.map((e) => e.split('@')[0]).find((l) => !GENERIC_MAIL.has(l.toLowerCase())) ?? '';
+  const localTokens = personal.split(/[._-]+/).filter((x) => x.length > 1 && !/\d/.test(x)).map((x) => x.toLowerCase());
 
+  // v0.14: const addrScore = (s: string) =>
+  // v0.14:   (POSTAL_RES.some((re) => re.test(s)) ? 2 : 0) + Math.min(2, hasWord(s, ADDRESS_WORDS)) + ...
+  // v0.17: a line with company or job words and no numbers ("DBS Bank India Limited", "Risk Management Group, India")
+  // is not an address just because it says "India"
   const addrScore = (s: string) =>
-    (POSTAL_RES.some((re) => re.test(s)) ? 2 : 0) + Math.min(2, hasWord(s, ADDRESS_WORDS)) + (digits(s) && s.split(',').length >= 3 ? 1 : 0) + (COUNTRIES.some((c) => new RegExp(`\\b${c.replace('.', '\\.')}\\b`, 'i').test(s)) ? 1 : 0);
+    (POSTAL_RES.some((re) => re.test(s)) ? 2 : 0) + Math.min(2, hasWord(s, ADDRESS_WORDS)) + (digits(s) && s.split(',').length >= 3 ? 1 : 0) + (COUNTRIES.some((c) => new RegExp(`\\b${c.replace('.', '\\.')}\\b`, 'i').test(s)) ? 1 : 0)
+    - (!digits(s) && (hasWord(s, COMPANY_WORDS) || hasWord(s, TITLE_WORDS)) ? 2 : 0);
   const compact = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 
   // address lines
@@ -112,7 +129,8 @@ export function parseCard(input: OcrLine[]): ParsedCard {
   if (best) { out.company = best.c.text; out.confidence.company = Math.min(1, 0.5 + best.s * 0.1); used.add(best.c.i); }
 
   // name
-  let nb: { c: Cand; s: number } | null = null;
+  // v0.14: let nb: { c: Cand; s: number } | null = null;
+  let nb: { c: Cand; s: number; hit: number } | null = null; // v0.17: hit = words shared with the email
   for (const c of cands) {
     if (used.has(c.i)) continue;
     const ws = c.text.split(/\s+/).filter(Boolean);
@@ -128,9 +146,14 @@ export function parseCard(input: OcrLine[]): ParsedCard {
     s += hit * 2;
     if (c.h && c.h > medH * 1.15) s += 1;
     if (ws.length === 1 && !hit) s -= 1;
-    if (s >= 2 && (!nb || s > nb.s || (s === nb.s && c.h > nb.c.h))) nb = { c, s };
+    if (lw.some((w) => NOT_NAME.has(w))) s -= 3; // v0.17
+    if (sld && sld.length >= 4 && compact(c.text).includes(sld)) s -= 2; // v0.17: the brand name, not a person
+    if (s >= 2 && (!nb || s > nb.s || (s === nb.s && c.h > nb.c.h))) nb = { c, s, hit };
   }
-  if (nb) { out.fullName = nb.c.text; out.confidence.fullName = Math.min(1, 0.4 + nb.s * 0.1); used.add(nb.c.i); }
+  // v0.17: a personal email like sumeet.rathi@ beats a weak guess that shares nothing with it
+  const fromMail = localTokens.length >= 2 && localTokens.slice(0, 2).every((t) => t.length >= 3) && (!nb || (!nb.hit && nb.s < 4));
+  // v0.14: if (nb) { out.fullName = nb.c.text; ... }
+  if (nb && !fromMail) { out.fullName = nb.c.text; out.confidence.fullName = Math.min(1, 0.4 + nb.s * 0.1); used.add(nb.c.i); }
   else if (localTokens.length >= 2) {
     out.fullName = localTokens.slice(0, 3).map((t) => t[0].toUpperCase() + t.slice(1)).join(' ');
     out.confidence.fullName = 0.35;
@@ -150,7 +173,14 @@ export function parseCard(input: OcrLine[]): ParsedCard {
   // company fallback: the tallest unused line near the top, else domain
   if (!out.company) {
     const tall = cands.filter((c) => !used.has(c.i) && !digits(c.text) && c.h > medH * 1.3).sort((a, b) => b.h - a.h)[0];
-    if (tall) { out.company = tall.text; out.confidence.company = 0.45; used.add(tall.i); }
+    // v0.14: if (tall) { out.company = tall.text; out.confidence.company = 0.45; used.add(tall.i); }
+    // v0.17: not a slogan or label line
+    if (tall && !words(tall.text).some((w) => NOT_NAME.has(w))) { out.company = tall.text; out.confidence.company = 0.45; used.add(tall.i); }
+  }
+  // v0.17: still none: the company from the email or website domain (endiya.com -> Endiya), marked as a guess
+  if (!out.company && domain) {
+    const guess = companyFromDomain(domain);
+    if (guess) { out.company = guess; out.confidence.company = 0.35; }
   }
 
   // address breakdown

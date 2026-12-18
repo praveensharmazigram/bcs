@@ -101,6 +101,9 @@ export function zohoColumns(defs: CustomFieldDef[], rules?: SourceRule[]): Col[]
   // v0.15: lead ID, quality, type, event, LinkedIn and created time are now Zoho columns above
   const extra = ['cardFiles', 'createdBy'].map((k) => ({ key: k, ...BUILTIN_COLS[k] }));
   // v0.14: return [...Z, ...extra, ...resolveColumns(['*custom'], defs)];
-  const z = Z.map((c) => (c.key === 'z.status' || c.key === 'z.quality' ? { ...c, get: (r: Row) => c.get({ ...r, lead: applySourceRule(r.lead, rules) }) } : c));
-  return [...z, ...extra, ...resolveColumns(['*custom'], defs)];
+  // v0.15: const z = Z.map((c) => (c.key === 'z.status' || c.key === 'z.quality' ? { ...c, get: (r: Row) => c.get({ ...r, lead: applySourceRule(r.lead, rules) }) } : c));
+  // v0.15: return [...z, ...extra, ...resolveColumns(['*custom'], defs)];
+  // v0.17: Lead Source rules are off everywhere (owner): the file has what was picked on the lead
+  void applySourceRule; void rules; void ({} as Row);
+  return [...Z, ...extra, ...resolveColumns(['*custom'], defs)];
 }

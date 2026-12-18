@@ -20,7 +20,8 @@ describe('v0.15: scans become leads by themselves', () => {
     expect(await db.drafts.get('d1')).toBeUndefined();
     const lead = (await db.leads.toArray()).find((l) => l.fullName === 'Asha Rao')!;
     expect(lead.source).toBe('Event');
-    expect(lead.leadQuality).toBe('Warm'); // from the Lead Source table
+    // v0.15: expect(lead.leadQuality).toBe('Warm'); // from the Lead Source table
+    expect(lead.leadQuality).toBeUndefined(); // v0.17: no Lead Source rules: Quality stays empty until picked
     expect(lead.opportunityType).toBe('Partnership');
     expect(await db.notes.where('leadId').equals(lead.leadId).count()).toBe(1);
     expect(await db.cards.where('leadId').equals(lead.leadId).count()).toBe(1);

@@ -136,6 +136,8 @@ export interface Settings {
   userPhone?: string;
   userRole?: string;
   userTeam?: string;
+  /** v0.17: optional profile photo, a small square JPEG (data URL, about 256 px); stays on this phone */
+  userPhoto?: string;
   currentEvent: string;
   autoSummary: boolean;
   autoTranscribe: boolean;

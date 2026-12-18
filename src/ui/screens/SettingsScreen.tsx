@@ -2,6 +2,7 @@
 // v0.1: import { useState } from 'react';
 import { useEffect, useState } from 'react';
 import { SourceRulesEditor } from '../components/SourceRulesEditor';
+void SourceRulesEditor; // v0.17: kept, no longer shown
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/schema';
 import type { CustomFieldDef, CustomFieldType, Settings } from '../../db/types';
@@ -116,11 +117,11 @@ export default function SettingsScreen() {
           </select></label>
             </>)}
 
-      {S('form', 'edit', 'Lead form', 'Required fields, dropdown values, Lead Source rules and custom fields', 'required fields dropdown picklist custom field quality status source rules lead source', <>
+      {S('form', 'edit', 'Lead form', 'Required fields, dropdown values and custom fields', 'required fields dropdown picklist custom field quality status source rules lead source', <>
 
         <h3 className="gh">Required fields</h3>
         <div className="chips">
-          {REQ_OPTIONS.map((k) => (
+          {REQ_OPTIONS.filter((k) => k !== 'status').map((k) => ( /* v0.17: Status is not used any more */
             <button key={k} className={'chip ' + (s.requiredFields.includes(k) ? 'on' : '')}
               onClick={() => up({ requiredFields: s.requiredFields.includes(k) ? s.requiredFields.filter((x) => x !== k) : [...s.requiredFields, k] })}>
               {FIELD_LABELS[k] ?? k}
@@ -128,13 +129,12 @@ export default function SettingsScreen() {
           ))}
         </div>
         <h3 className="gh">Dropdown values</h3>
-        {picklists.map((p) => (
+        {picklists.filter((p) => p.key !== 'status').map((p) => ( /* v0.17: no Status list */
           <label key={p.key} className="field"><span>{FIELD_LABELS[p.key] ?? p.key} <small>· comma separated</small></span>
             <input key={p.values.join('|')} defaultValue={p.values.join(', ')} onBlur={(e) => db.picklists.put(editPicklist(p, e.target.value.split(',').map((v) => v.trim()).filter(Boolean)))} /></label>
         ))}
         {/* v0.15: Lead Source decides Quality and Lead Status (Card Scanner rule table) */}
-        <h3 className="gh">Lead Source rules</h3>
-        <SourceRulesEditor rules={s.sourceRules ?? []} />
+        {/* v0.17: Lead Source rules removed (owner: not needed). Was: <h3 className="gh">Lead Source rules</h3> <SourceRulesEditor rules={s.sourceRules ?? []} /> */}
         <h3 className="gh">Custom fields</h3>
         <div className="list">
           {defs.map((d) => (

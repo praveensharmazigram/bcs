@@ -7,6 +7,7 @@
 import { getCountries, type CountryCode } from 'libphonenumber-js/max';
 import GEO_RAW from '../data/geo.json';
 import type { Address } from '../db/types';
+import { cityInfo, cityInText } from '../data/cities';
 
 interface GeoEntry { display: string; states: Record<string, string> }
 
@@ -140,6 +141,26 @@ export function tidyAddress(a: Address | undefined): { address: Address | undefi
   if (!a) return { address: a, notes: [] };
   const out: Address = { ...a };
   const notes: string[] = [];
+  // v0.17: a known city named on the card decides the city (not an area such as 'Bandra (East)') and fills the state
+  const known = cityInfo(out.city) || cityInfo(out.state) || cityInText([out.line1, out.city, out.state].filter(Boolean).join(', '));
+  if (known) {
+    const ge = geoEntryFor(out.country || known.country);
+    const sameCountry = !out.country || ge?.entry.display === geoEntryFor(known.country)?.entry.display;
+    if (sameCountry) {
+      if (out.city !== known.city) {
+        if (out.city && !cityInfo(out.city)) notes.push(`city '${known.city}' found in the address ('${out.city}' looks like an area)`);
+        out.city = known.city;
+      }
+      const st = String(out.state ?? '').trim();
+      const valid = !!st && !!ge && normalizeGeo(st) in ge.entry.states;
+      // a postcode in State is moved to Postal code by the step below, so it is left alone here
+      if (known.state && !valid && !looksLikePostcode(st)) {
+        if (st) notes.push(`state '${known.state}' worked out from the city ('${st}' is not a state)`);
+        out.state = known.state;
+      }
+      if (!out.country) { out.country = known.country; notes.push(`country '${known.country}' worked out from the city - please check it`); }
+    }
+  }
   if (!out.country && out.state) {
     const c = countryFromState(out.state);
     if (c) { out.country = c; notes.push(`country '${c}' worked out from the state - please check it`); }

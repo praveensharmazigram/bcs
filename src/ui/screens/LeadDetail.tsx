@@ -145,7 +145,7 @@ export default function LeadDetail({ leadId, tab = 'info', action }: { leadId: s
           {lead.status && <span className="tag dim">{lead.status}</span>}
           {lead.eventName && <span className="tag dim">{lead.eventName}</span>}
           {lead.duplicateOf && <span className="tag warn">merged into {lead.duplicateOf}</span>}
-          <button className="tag add" onClick={() => setSheet('quick')}>＋ quality, type, status</button>
+          <button className="tag add" onClick={() => setSheet('quick')}>＋ quality, type</button>
         </div>
         <div className="hc-actions">
           {phone ? <a className="hca" href={'tel:' + phone.e164}><Icon name="phone" /><span>Call</span></a> : <span className="hca off"><Icon name="phone" /><span>Call</span></span>}
@@ -314,8 +314,8 @@ export default function LeadDetail({ leadId, tab = 'info', action }: { leadId: s
         <p className="muted small">The photo is renamed after this lead so it stays linked in exports.</p>
       </Sheet>
 
-      <Sheet open={sheet === 'quick'} title="Quality, type and status" onClose={close}>
-        {([['leadQuality', 'Lead quality'], ['opportunityType', 'Opportunity type'], ['status', 'Status']] as const).map(([f, label]) => (
+      <Sheet open={sheet === 'quick'} title="Quality and type" onClose={close}>
+        {([['leadQuality', 'Lead quality'], ['opportunityType', 'Opportunity type']] as const) /* v0.17: Status left out */.map(([f, label]) => (
           <div key={f} className="qe">
             <span className="qe-l">{label}</span>
             <div className="chiprow wrap">

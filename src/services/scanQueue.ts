@@ -140,10 +140,32 @@ async function readUpright(blob: Blob) {
 async function cropToCard(r: { blob: Blob; width: number; height: number; lines: OcrLine[] }) {
   const groups = clusterLines(r.lines).sort((a, b) => b.lines.length - a.lines.length);
   if (!groups.length) return r;
-  const box = padRegion(groups[0], r.width, r.height, 0.18);
+  // v0.15: const box = padRegion(groups[0], r.width, r.height, 0.18);
+  // v0.17: a card's other text blocks (a second column, the logo and address side) sit right next to the main block,
+  // so they join it; a different card further away does not. Before, a two-column card lost one column.
+  const card = { ...groups[0], lines: [...groups[0].lines] };
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const g of groups) {
+      if (g.lines.every((l) => card.lines.includes(l))) continue;
+      const dx = Math.max(0, Math.max(card.x, g.x) - Math.min(card.x + card.w, g.x + g.w));
+      const dy = Math.max(0, Math.max(card.y, g.y) - Math.min(card.y + card.h, g.y + g.h));
+      // gaps are measured against the photo: blocks of one card are close, another card lies further off
+      const near = Math.max(r.width, r.height) * 0.2;
+      if (dx > near || dy > near) continue;
+      const x = Math.min(card.x, g.x), y = Math.min(card.y, g.y);
+      Object.assign(card, { x, y, w: Math.max(card.x + card.w, g.x + g.w) - x, h: Math.max(card.y + card.h, g.y + g.h) - y });
+      card.lines.push(...g.lines);
+      grew = true;
+    }
+  }
+  const box = padRegion(card, r.width, r.height, 0.18);
   if (box.w * box.h > r.width * r.height * 0.8) return r; // already fills the photo
   const blob = await cropBlob(r.blob, box);
-  const lines = r.lines.filter((l) => groups[0].lines.includes(l)).map((l) => ({ ...l, x: l.x - box.x, y: l.y - box.y }));
+  // v0.15: const lines = r.lines.filter((l) => groups[0].lines.includes(l)).map(...)
+  // v0.17: every line inside the card box is kept (short lines clusterLines leaves out, such as a lone "India")
+  const inside = (l: OcrLine) => l.x + l.w / 2 >= box.x && l.x + l.w / 2 <= box.x + box.w && l.y + l.h / 2 >= box.y && l.y + l.h / 2 <= box.y + box.h;
+  const lines = r.lines.filter(inside).map((l) => ({ ...l, x: l.x - box.x, y: l.y - box.y }));
   return { blob, width: box.w, height: box.h, lines };
 }
 

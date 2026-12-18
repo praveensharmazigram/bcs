@@ -89,5 +89,20 @@ Source files: `../card_scanner_v8_0.html` (main) and `../image_sorter_v1_16_3.ht
 - [x] **Slim demo bar** with Exit demo.
 - [ ] **Reading as good as Claude vision, offline** stays in the planned list above (Card Scanner merge: agreed scope). It needs a bigger on-phone vision model tested on real cards.
 
+### v0.17 (2026-12-18)
+- [x] Quote card: random quotes, no count, category, share button, progress line, leaf or flower; slower, softer slide.
+- [x] Nova: small Nova stays in its own spot; no box or border around it, same shadow; bubble says Nova.
+- [x] Dark theme is neutral charcoal (was navy); ZIGRAM blue only as the accent.
+- [x] Lead source always starts as Event; the event typed once is kept for every next lead.
+- [x] Lead Source rules and Status removed everywhere (form, lead view, lead list, reports, Settings, Zoho file).
+- [x] Phone boxes show the digit count, green with a tick when the number is complete. Phone hint in plain words.
+- [x] Voice notes can be played on the new-lead page before saving.
+- [x] Optional profile photo (Profile › tap the badge); shown in the menu; stays on this phone.
+- [x] Card reading: reading bench (29 real cards, dev only, photos kept out of git). Score went from 53% to 83% (two-column cards, company from the email domain, junk lines no longer names, city and state from a city list).
+- [ ] **Will do later: hybrid reader.** Card text goes to a small offline language model with the Card Scanner prompt rules (Qwen 1.5B class, about 1 GB download), checked by the rules; measure on the bench.
+- [ ] **Will do later: "Max" reading** for strong phones: a bigger vision model as an optional download, used when the reading looks unsure.
+- [ ] **Will do later: still weak on the bench:** job titles (67%), company (72%), city (71%), cards with two people (one lead per person), event badges, blurry or dark photos.
+- [ ] **Will do later:** profile photo also on the first-run Welcome screen (optional).
+
 ### On hold (do nothing until asked)
 - `../card_scanner_v8_0.html` and `../image_sorter_v1_16_3.html`: keep as they are; read them only when the merge item above starts.

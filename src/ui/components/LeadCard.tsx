@@ -63,7 +63,7 @@ export default function LeadCard({ l, cards, selecting, selected, onSelect, onHo
           <div className="lc-2">{[l.title, l.company].filter(Boolean).join(' · ') || <span className="muted">No company</span>}</div>
           <div className="lc-chips">
             {l.opportunityType && <span className="tag">{l.opportunityType}</span>}
-            {l.status && <span className="tag dim">{l.status}</span>}
+            {/* v0.17: Status not shown: l.status tag */}
             {l.missingFields.length > 0 && <span className="tag warn">needs info</span>}
             {cards > 0 && <span className="tag dim"><Icon name="cards" size={12} /> {cards}</span>}
           </div>

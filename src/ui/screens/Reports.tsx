@@ -136,7 +136,7 @@ export default function Reports() {
     rows.push(['Summary', 'Period', period === 'all' ? 'All time' : `Last ${period} days`, String(total)]);
     add('By quality', byQuality); add('By opportunity type', count(leads, (l) => l.opportunityType));
     add('By teammate', count(leads, (l) => who(l.createdBy))); add('By event', count(leads, (l) => l.eventName, 'No event'));
-    add('By status', count(leads, (l) => l.status)); add('Missing details', gaps);
+    /* v0.17: By status removed */ add('Missing details', gaps);
     const csv = '\ufeff' + rows.map((r) => r.map(csvEscape).join(',')).join('\r\n');
     downloadBlob(`BCS_report_${new Date().toISOString().slice(0, 10)}.csv`, new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     toast({ tone: 'ok', text: 'Report saved as CSV.' });
@@ -178,7 +178,7 @@ export default function Reports() {
       <HBars title="By teammate" bars={count(leads, (l) => who(l.createdBy))} total={total} table={table} />
       <HBars title="By event" bars={count(leads, (l) => l.eventName, 'No event')} total={total} table={table} />
       <HBars title="By source" bars={count(leads, (l) => l.source, 'Not set')} total={total} table={table} />
-      <HBars title="By status" bars={count(leads, (l) => l.status)} total={total} table={table} />
+      {/* v0.17: no Status chart (was HBars By status) */}
       <HBars title="Missing details" bars={gaps} total={total} table={table} onPick={() => go('leads/needs-info')} />
 
       <section className="rpt-card" aria-label="Follow-ups">

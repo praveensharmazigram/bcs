@@ -37,6 +37,9 @@ const randomIndex = (n: number, not: number) => {
 };
 void shuffled; void loadPos; void KEY; void ShareImage; // v0.16: kept for the old order-based card below
 
+/** v0.17: the quote without the emoji some quotes end with (🌿, 🌸 ...) */
+const plainText = (s: string) => s.replace(/[\s\p{Extended_Pictographic}\u200d\ufe0f]+$/u, '').trim();
+
 export default function QuoteCard() {
   const look = useLook();
   const pool = useMemo(() => quotePool(look.quoteCats), [(look.quoteCats ?? []).join(',')]);
@@ -91,21 +94,21 @@ export default function QuoteCard() {
         else if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && Date.now() - p.t < 350) step(1);
       }}
       onPointerCancel={() => { press.current = null; setHeld(false); }}>
-      <span className="thought-leaf" aria-hidden="true">🌿</span>
+      {/* v0.16: <span className="thought-leaf" aria-hidden="true">🌿</span> — v0.17: no fixed leaf or flower, only the quote */}
       <span className="grow qc-body">
         {/* v0.15: <span className="path">{label(q.cat).toLowerCase()} · {st.pos + 1}/{pool.length}</span> */}
-        <span className="path">{label(q.cat).toLowerCase()}</span>
+        {/* v0.16: <span className="path">{label(q.cat).toLowerCase()}</span> */}
+        {/* v0.17: no category line above the quote, only the quote */}
         {/* v0.15: <span key={st.seed + ':' + st.pos} className={'qc-slide ' + (dir > 0 ? 'up' : 'down')}> */}
         <span key={st.seen.length + ':' + st.pos} className={'qc-slide ' + (dir > 0 ? 'up' : 'down')}>
-          <span className="thought-t">{q.text}</span>
+          {/* v0.16: <span className="thought-t">{q.text}</span> */}
+          <span className="thought-t">{plainText(q.text)}</span>
           {q.author && <span className="qc-author">— {q.author}</span>}
         </span>
         {/* v0.15: <span key={'bar' + st.pos + (held ? 'h' : '')} className={'qc-bar no-capture' + (held ? ' paused' : '')} style={{ animationDuration: EVERY_MS + 'ms' }} /> */}
       </span>
-      <span className="qc-side">
-        <span className="thought-flower" aria-hidden="true">🌸</span>
-        {/* v0.15: <ShareImage target={ref} name={'quote ' + (q.author || 'bcs')} label="Share this quote as a picture" /> */}
-      </span>
+      {/* v0.16: <span className="qc-side"><span className="thought-flower" aria-hidden="true">🌸</span></span> */}
+      {/* v0.15: <ShareImage target={ref} name={'quote ' + (q.author || 'bcs')} label="Share this quote as a picture" /> */}
     </div>
   );
 }

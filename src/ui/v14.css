@@ -381,3 +381,33 @@ input,select,textarea{min-width:0;max-width:100%}
 .demo-exit .btn{padding:2px 12px;min-height:24px;font-size:12px;border-radius:999px}
 .cam-preview .btn:not(.primary){background:#fff;color:#111;border-color:#fff}
 .cam-preview{background:#0b0c0e}
+
+/* v0.17: optional profile photo */
+.avatar-photo{object-fit:cover;padding:0;display:block}
+.photo-pick{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
+.photo-btn{position:relative;cursor:pointer;display:block;border-radius:16px}
+.photo-btn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.photo-badge{position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;font-size:11px;box-shadow:0 0 0 2px var(--bg,#fff)}
+.photo-pick .link.small{font-size:11px;padding:0}
+
+/* v0.17: only Nova shows: no box or border around it; the same shadow now follows Nova's own shape.
+   (v0.14 look was background:var(--sheet);border:1px solid var(--line-2);box-shadow:0 8px 22px rgba(0,0,0,.35)) */
+.bit-fab,:root[data-bcs-style=plain] .bit-fab,.bit-fab.fresh{background:transparent;border:0;box-shadow:none}
+.bit-fab .buddy-bot{filter:drop-shadow(0 8px 11px rgba(0,0,0,.35))}
+:root[data-bcs-style=plain] .bit-fab .buddy-bot{filter:drop-shadow(0 10px 15px rgba(15,23,42,.18))}
+.bit-fab.fresh .buddy-bot{filter:drop-shadow(0 0 8px var(--accent)) drop-shadow(0 8px 11px rgba(0,0,0,.35))}
+.bit-fab:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:20px}
+
+/* v0.17: Dark is neutral charcoal now, not navy (it looked blue); ZIGRAM blue stays only as the accent.
+   v0.15 dark was --bg:#0a1737;--card:#0e204e;--sheet:#102457;--line:#1d3266;--nav:rgba(11,26,51,.97);--field:#0b1a33 */
+:root[data-bcs-theme=dark]{
+  --bg:#0f1012;--card:#18191c;--card-solid:#18191c;--sheet:#1c1d21;
+  --text:#e8e9eb;--head:#ffffff;--muted:#a0a3a9;--ph:#6c7077;--line:#2a2c31;--line-2:#34373d;
+  --nav:rgba(20,21,24,.97);--nav-off:#9a9da3;--field:#141518;--img:#141518;
+}
+
+/* v0.17: digit count inside each phone box */
+.mb-row{position:relative}
+.mb-row .digit-count{position:absolute;right:52px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--muted);pointer-events:none;white-space:nowrap}
+.mb-row .digit-count.ok{color:var(--ok,#15803d)}
+.mb-row input[type=tel]{padding-right:96px}

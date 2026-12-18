@@ -35,7 +35,10 @@ export async function saveLead(draft: Lead, opts: { force?: boolean } = {}, d: L
   const who = actor(s);
   // v0.14: let lead = computeKeys({ ...draft });
   // v0.15: empty Quality / Lead Status follow the Lead Source table in Settings
-  let lead = computeKeys(applySourceRule({ ...draft }, s.sourceRules));
+  // v0.15: let lead = computeKeys(applySourceRule({ ...draft }, s.sourceRules));
+  // v0.17: Lead Source rules are off (owner: not needed); Quality stays what was picked
+  void applySourceRule;
+  let lead = computeKeys({ ...draft });
   if (!lead.eventName && s.currentEvent && !lead.id) lead.eventName = s.currentEvent;
   lead.missingFields = missingFields(lead, s, defs);
 

@@ -218,7 +218,8 @@ function More({ toReview }: { toReview: number }) {
       <h1>Setup</h1>
       {/* v0.11 base: <div className="me"><span className="me-dot" /> */}
       <button className="me" onClick={() => go('profile')} aria-label="Your profile">
-        <Avatar id={s?.deviceCode ?? 'me'} name={s?.userName || 'You'} size={44} />
+        {/* v0.16: <Avatar id={s?.deviceCode ?? 'me'} name={s?.userName || 'You'} size={44} /> */}
+        <Avatar id={s?.deviceCode ?? 'me'} name={s?.userName || 'You'} size={44} photo={s?.userPhoto} />
         <div className="grow">
           <b>{s?.userName || 'Set up your profile'}</b>
           <small className="mono">{[s?.deviceName, s?.deviceCode].filter(Boolean).join(' · ') || 'this phone'}{s?.currentEvent ? ' · ' + s.currentEvent : ''}</small>

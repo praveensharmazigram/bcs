@@ -13,6 +13,29 @@ import { go } from '../router';
 import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
 import { ResetSheet, type ResetKind } from '../components/ResetPanel';
+import { squarePhoto } from '../../utils/image';
+
+/** v0.17: optional profile photo: tap the badge to pick one (camera or gallery); saved at once, on this phone only */
+function PhotoPicker({ s, onChange }: { s: Settings; onChange: (photo?: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const pick = async (file?: File) => {
+    if (!file) return;
+    setBusy(true);
+    try { const photo = await squarePhoto(file); await saveSettings({ userPhoto: photo }); onChange(photo); }
+    catch { alert('That picture could not be opened. Try another one.'); }
+    finally { setBusy(false); }
+  };
+  return (
+    <div className="photo-pick">
+      <label className="photo-btn" aria-label={s.userPhoto ? 'Change profile photo' : 'Add profile photo (optional)'}>
+        <Avatar id={s.deviceCode} name={s.userName || s.deviceName} size={60} photo={s.userPhoto} />
+        <span className="photo-badge" aria-hidden="true">{busy ? '…' : <Icon name="camera" size={13} />}</span>
+        <input type="file" accept="image/*" hidden onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} />
+      </label>
+      {s.userPhoto && <button className="link small" onClick={async () => { await saveSettings({ userPhoto: undefined }); onChange(undefined); }}>Remove photo</button>}
+    </div>
+  );
+}
 
 export default function Profile() {
   const [s, setS] = useState<Settings>();
@@ -47,7 +70,8 @@ export default function Profile() {
 
       <section className="hero-card">
         <div className="hc-top">
-          <Avatar id={s.deviceCode} name={s.userName || s.deviceName} size={60} />
+          {/* v0.16: <Avatar id={s.deviceCode} name={s.userName || s.deviceName} size={60} /> */}
+          <PhotoPicker s={s} onChange={(userPhoto) => setS({ ...s, userPhoto })} />
           <div className="grow">
             <h3 className="hc-name">{s.userName || 'Add your name'}</h3>
             <p className="hc-sub">{[s.userRole, s.userTeam || s.orgName].filter(Boolean).join(' · ') || 'Your role and team'}</p>

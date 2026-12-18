@@ -13,7 +13,8 @@ import { missingFields, suggestionsFor, FIELD_LABELS } from '../../services/miss
 import type { DupMatch } from '../../services/dup';
 import { pendingMedia } from '../pending';
 import { go } from '../router';
-import { ImgBlob } from '../components/MediaThumb';
+// v0.15: import { ImgBlob } from '../components/MediaThumb';
+import { ImgBlob, AudioBlob } from '../components/MediaThumb';
 // v0.5: AI assist
 import { detectFromText, showValue, type Detection, type DetectContext } from '../../parse/noteDetector';
 import { detectContext, leadNotesText, newSuggestions, applyDetection, autoFill } from '../../services/assist';
@@ -28,7 +29,7 @@ import { scanCardNow } from '../../services/scanQueue';
 import type { DraftCard } from '../../db/types';
 import Combo, { QuickPick } from '../components/Combo';
 import { countryNames, statesOf, countryDisplay } from '../../services/geo';
-import { getCountryCallingCode, type CountryCode } from 'libphonenumber-js/max';
+import { getCountryCallingCode, isValidPhoneNumber, type CountryCode } from 'libphonenumber-js/max';
 
 // v0.16: plain-words phone hint, e.g. "+91 is added if you leave out the country code".
 function phoneHint(iso?: string): string {
@@ -137,7 +138,8 @@ export default function LeadEdit({ leadId, draftId }: { leadId?: string; draftId
     setLead((l) => {
       const source = l.source || DEFAULT_SOURCE;
       const eventName = l.eventName || settings.currentEvent || undefined;
-      return applySourceRule({ ...l, source, eventName }, settings.sourceRules);
+      // v0.15: return applySourceRule({ ...l, source, eventName }, settings.sourceRules);
+      return { ...l, source, eventName }; // v0.17: no Lead Source rules
     });
   }, [settings, leadId, draftId, draft, startSet]);
 
@@ -398,9 +400,28 @@ export default function LeadEdit({ leadId, draftId }: { leadId?: string; draftId
           <div className="thumbs">
             {pending.cards.map((c, i) => <ImgBlob key={i} blob={c.blob} alt={`Card ${c.side}`} className="thumb" />)}
           </div>
-          {pending.voice.length > 0 && <p className="muted">{pending.voice.length} voice note(s) will be attached.</p>}
+          {/* v0.16: {pending.voice.length > 0 && <p className="muted">{pending.voice.length} voice note(s) will be attached.</p>} */}
+          {pending.voice.length > 0 && <p className="muted small">{pending.voice.length} voice note(s) will be attached. Play them below.</p>}
         </div>
       )}
+      {/* v0.17: voice notes recorded for this new lead (here or after the scan) can be played before saving */}
+      {!leadId && (() => {
+        const vs = [...pending.voice, ...(draft ? draftVoice(draft) : [])];
+        if (!vs.length) return null;
+        return (
+          <details className="panel voice-edit" open><summary><b>Voice notes</b> <span className="muted small">· {vs.length} · saved with the lead</span></summary>
+            <div className="timeline">
+              {vs.map((v, i) => (
+                <div key={i} className="note voice-card">
+                  <div className="mono small">Voice {i + 1}{v.durationSec ? ' · ' + Math.floor(v.durationSec / 60) + ':' + String(Math.round(v.durationSec % 60)).padStart(2, '0') : ''}</div>
+                  <AudioBlob blob={v.blob} />
+                </div>
+              ))}
+            </div>
+            <p className="muted small">The transcript and summary are made after you save.</p>
+          </details>
+        );
+      })()}
 
       {/* v0.15: scan a card from inside the form; it fills only what is still empty */}
       {!draft && (
@@ -494,7 +515,7 @@ export default function LeadEdit({ leadId, draftId }: { leadId?: string; draftId
         <div className="form-grid">
           <MultiBox label="Email" src={lead.fieldSources.emails?.from} list={emailList} inputMode="email" type="text"
             onChange={(a) => { setEmailList(a); markManual('emails'); }} />
-          <MultiBox label="Phone" src={lead.fieldSources.phones?.from} list={phoneList} inputMode="tel" type="tel" hint={phoneHint(settings?.defaultCountry)}
+          <MultiBox label="Phone" src={lead.fieldSources.phones?.from} list={phoneList} inputMode="tel" type="tel" hint={phoneHint(settings?.defaultCountry)} country={settings?.defaultCountry}
             // v0.15: hint={`country ${settings?.defaultCountry || 'not set'} unless + is typed`}
             onChange={(a) => { setPhoneList(a); markManual('phones'); }} />
         </div>
@@ -513,18 +534,20 @@ export default function LeadEdit({ leadId, draftId }: { leadId?: string; draftId
           {/* v0.15a: <Pick label="Source" value={lead.source} options={pl('source')} onChange={(v) => { … }} /> */}
           <Field label="Lead source"><Combo value={lead.source} options={pl('source')} allowNew onChange={(v) => {
             // a new source sets Quality / Status from its rule, unless Quality was picked by hand
-            const keepQ = lead.fieldSources.leadQuality?.from === 'manual' ? lead.leadQuality : undefined;
-            const r = applySourceRule({ source: v, leadQuality: keepQ, status: undefined }, settings?.sourceRules);
-            set({ source: v, leadQuality: r.leadQuality ?? lead.leadQuality, status: r.status ?? lead.status });
+            // v0.15: const keepQ = lead.fieldSources.leadQuality?.from === 'manual' ? lead.leadQuality : undefined;
+            // v0.15: const r = applySourceRule({ source: v, leadQuality: keepQ, status: undefined }, settings?.sourceRules);
+            // v0.15: set({ source: v, leadQuality: r.leadQuality ?? lead.leadQuality, status: r.status ?? lead.status });
+            set({ source: v }); // v0.17: no Lead Source rules
           }} /></Field>
           <Field label="Event name"><Combo value={lead.eventName} allowNew placeholder={settings?.currentEvent ? undefined : 'Type the event'}
             options={[...new Set([settings?.currentEvent, ...topValues(learnedData, 'eventName', 8)].filter((x): x is string => !!x))]}
-            onChange={(v) => set({ eventName: v })} /></Field>
+            // v0.15: onChange={(v) => set({ eventName: v })} /></Field>
+            // v0.17: the event typed here becomes the current event, so every next lead gets it without asking
+            onChange={(v) => { set({ eventName: v }); if (v && v !== settings?.currentEvent) { void saveSettings({ currentEvent: v }); } }} /></Field>
         </div>
-        {lead.eventName && settings && lead.eventName !== settings.currentEvent && (
-          <button type="button" className="link small" onClick={() => { void saveSettings({ currentEvent: lead.eventName }); }}>Use "{lead.eventName}" for every new lead (current event)</button>
-        )}
-        {!lead.eventName && !settings?.currentEvent && <p className="muted small">Going to an event? Set it once in Setup › Organisation and event, and every new lead gets it.</p>}
+        {/* v0.15: a link "Use <event> for every new lead" sat here; v0.17 remembers the event by itself */}
+        {!lead.eventName && !settings?.currentEvent && <p className="muted small">Going to an event? Type its name once here and every next lead gets it.</p>}
+        {lead.eventName && lead.eventName === settings?.currentEvent && <p className="muted small">Every new lead gets this event until you type another one.</p>}
       </section>
 
       <section className="form-sec">
@@ -642,8 +665,11 @@ function Field({ label, hint, src, children }: { label: string; hint?: string; s
 }
 
 /** v0.15: one value per box; + adds "Email 2", "Email 3"… next to it, × removes a box */
-function MultiBox({ label, list, onChange, src, hint, inputMode, type }: {
-  label: string; list: string[]; onChange: (a: string[]) => void; src?: string; hint?: string; inputMode: 'email' | 'tel'; type: string;
+// v0.15: function MultiBox({ label, list, onChange, src, hint, inputMode, type }: {
+// v0.15:   label: string; list: string[]; onChange: (a: string[]) => void; src?: string; hint?: string; inputMode: 'email' | 'tel'; type: string;
+// v0.15: }) {
+function MultiBox({ label, list, onChange, src, hint, inputMode, type, country }: {
+  label: string; list: string[]; onChange: (a: string[]) => void; src?: string; hint?: string; inputMode: 'email' | 'tel'; type: string; country?: string;
 }) {
   const rows = list.length ? list : [''];
   return (
@@ -651,6 +677,8 @@ function MultiBox({ label, list, onChange, src, hint, inputMode, type }: {
       <span>{label}{hint && <small> · {hint}</small>} <SourceBadge from={src} /></span>
       {rows.map((v, i) => (
         <div key={i} className="mb-row">
+          {/* v0.17: phones are not limited, but the digit count shows, green with a tick when the number looks complete */}
+          {type === 'tel' && v.replace(/\D/g, '') && <DigitCount value={v} country={country} />}
           <input type={type} inputMode={inputMode} value={v} placeholder={i ? `${label} ${i + 1}` : undefined} aria-label={i ? `${label} ${i + 1}` : label}
             onChange={(e) => onChange(rows.map((x, j) => (j === i ? e.target.value.replace(/[,;]/g, ' ').replace(/^ +/, '') : x)))} />
           {i === rows.length - 1
@@ -660,6 +688,14 @@ function MultiBox({ label, list, onChange, src, hint, inputMode, type }: {
       ))}
     </div>
   );
+}
+
+/** v0.17: how many digits a phone box holds; green with a tick when it is a valid number for the country */
+function DigitCount({ value, country }: { value: string; country?: string }) {
+  const n = value.replace(/\D/g, '').length;
+  let ok = false;
+  try { ok = isValidPhoneNumber(value, (country || undefined) as CountryCode | undefined); } catch { /* not a number yet */ }
+  return <span className={'digit-count' + (ok ? ' ok' : '')} aria-live="polite" title={ok ? 'Looks like a complete number' : 'Digits typed'}>{ok ? '✓ ' : ''}{n} digit{n === 1 ? '' : 's'}</span>;
 }
 
 function Preview({ items }: { items: string[] }) {

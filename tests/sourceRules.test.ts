@@ -19,7 +19,8 @@ describe('Lead Source rules', () => {
     expect(applySourceRule({ source: 'Event' }, CARD_SCANNER_RULES)).toMatchObject({ leadQuality: 'Warm', status: 'Marketing Engaged' });
     expect(applySourceRule({ source: 'Event', leadQuality: 'Hot' }, CARD_SCANNER_RULES).leadQuality).toBe('Hot');
   });
-  it('applies on save and in the Zoho file', async () => {
+  // v0.15: it('applies on save and in the Zoho file', ...) — v0.17: rules are off; they no longer change saved leads or the Zoho file
+  it('v0.17: does not change saved leads or the Zoho file', async () => {
     const d = new LeadDB('rules-1');
     await ensureSetup(d);
     await saveSettings({ sourceRules: [] }, d); // v0.15: the Card Scanner table is now there from the start; clear it to test "no rules"
@@ -29,8 +30,11 @@ describe('Lead Source rules', () => {
     await saveSettings({ sourceRules: CARD_SCANNER_RULES }, d);
     const r = await saveLead({ ...emptyLead(), fullName: 'Om Das', company: 'New Co', source: 'Lusha' }, {}, d);
     if (r.status !== 'saved') throw new Error();
-    expect(r.lead).toMatchObject({ leadQuality: 'Cool', status: 'Nurture' });
+    // v0.15: expect(r.lead).toMatchObject({ leadQuality: 'Cool', status: 'Nurture' });
+    expect(r.lead.leadQuality).toBeFalsy();
+    expect(r.lead.status).toBeFalsy();
     const text = await (await exportZohoCsv([old.lead], d)).blob.text();
-    expect(text).toContain('Marketing Qualified'); // the older lead gets the rule in the file
+    // v0.15: expect(text).toContain('Marketing Qualified'); // the older lead gets the rule in the file
+    expect(text).not.toContain('Marketing Qualified');
   });
 });
