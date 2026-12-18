@@ -271,6 +271,8 @@ function More({ toReview }: { toReview: number }) {
         </>)}
       {/* v0.13: <p className="muted small mono center">BCS v{APP_VERSION} · everything stays on this phone</p> */}
       <p className="muted small mono center">BCS v{APP_VERSION} · everything stays on this phone<br />{APP_COPYRIGHT}</p>
+      {/* v0.19: get a new release right away instead of waiting for the next automatic check */}
+      <UpdateButton />
     </div>
   );
 }
@@ -364,5 +366,21 @@ function SoundButton() {
       onClick={() => setLook({ sound: !on })}>
       <Icon name={on ? 'sound' : 'mute'} size={18} />
     </button>
+  );
+}
+
+/** v0.19: "Check for update": a new version reloads the app; otherwise it says this is the latest */
+function UpdateButton() {
+  const [msg, setMsg] = useState('');
+  return (
+    <p className="center">
+      <button className="link small" onClick={async () => {
+        setMsg('Checking…');
+        const { checkForUpdate } = await import('./services/update');
+        const r = await checkForUpdate();
+        setMsg(r === 'reloading' ? 'New version found, restarting…' : r === 'latest' ? `You have the latest version (v${APP_VERSION}).` : r === 'offline' ? 'No internet right now. Try again when online.' : 'Updates are checked automatically in the installed app.');
+      }}>Check for update</button>
+      {msg && <><br /><small className="muted">{msg}</small></>}
+    </p>
   );
 }

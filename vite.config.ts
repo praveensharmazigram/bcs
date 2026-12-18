@@ -63,6 +63,15 @@ const demoLeaveOutHeavy = {
  * v0.9 fix: the page host refuses a page holding the U+FFFD character, which some libraries use as text.
  * Inside the inlined scripts it is written as the escape \uFFFD instead, which means the same thing.
  */
+/** v0.19: puts the app version (APP_VERSION in src/version.ts) on the opening screen in index.html */
+const splashVersion = {
+  name: 'bcs-splash-version',
+  transformIndexHtml(html: string) {
+    const v = /^export const APP_VERSION = '([^']+)'/m.exec(readFileSync(join(fileURLToPath(new URL('.', import.meta.url)), 'src', 'version.ts'), 'utf8'))?.[1] ?? '';
+    return html.replace(/%BCS_VERSION%/g, v);
+  }
+};
+
 const demoEscapeFffd = {
   name: 'bcs-demo-escape-fffd',
   closeBundle() {
@@ -94,6 +103,7 @@ export default defineConfig({
   } : {}),
   plugins: [
     react(),
+    splashVersion, // v0.19
     dropUnusedOrtWasm,
     // v0.9: ...(DEMO_BUILD ? [demoEntry] : []),
     // v0.9 fix: the preview is built as one HTML file, so it never has to load a second file

@@ -154,7 +154,8 @@ const PREDICATE = [
   'is the habit behind every big number.', 'deserves a little pride today.'
 ];
 
-const DECOR = ['🌱', '🌸', '🍃', '✨', '🚀', '☕', '🌼', '💡', '🤝', '🌿', '⭐', '🌻', '🎯', '💬', '🙂', '🌷', '🪴', '🌟'];
+// v0.19: exported so the quote card can give every quote its own emoji
+export const DECOR = ['🌱', '🌸', '🍃', '✨', '🚀', '☕', '🌼', '💡', '🤝', '🌿', '⭐', '🌻', '🎯', '💬', '🙂', '🌷', '🪴', '🌟'];
 
 /** How many lines there are in all. */
 export const QUOTE_COUNT = WRITTEN.length + SUBJECT.length * PREDICATE.length;

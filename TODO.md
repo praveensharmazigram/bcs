@@ -108,5 +108,15 @@ Source files: `../card_scanner_v8_0.html` (main) and `../image_sorter_v1_16_3.ht
 - [x] Four themes: Light, Dark (charcoal), Navy (zigram.tech at night) and Cipher. Splash says Nova.
 - [x] Cipher: the falling code shows again (it was hidden behind the page background), a little brighter.
 
+### v0.19 (2026-12-18)
+- [x] Quote card: author always shown (the app's own lines are signed Nova), famous quotes come up more, every quote has its own emoji that pops in, quotes slide in from the side, the card follows the finger, faint "tap · swipe" hint.
+- [x] Cipher rain: sharp at full pixel density, smooth at the screen's frame rate, bright heads with fading tails, near and far layers, and the style changes every 15 s (katakana, binary, hex, symbols, BCS words).
+- [x] Version on the opening (logo) screen, at the bottom. "Check for update" in Setup.
+
+### Setup layout (asked 2026-12-18) - will do later
+- [ ] One section in Setup for About and Help together.
+- [ ] Every Setup section always visible: the last 3 are closed (collapsed) now, so they are easy to miss; show them open, or at least clearly as sections that expand.
+- [ ] Nova: make its shadow a little stronger (will do later).
+
 ### On hold (do nothing until asked)
 - `../card_scanner_v8_0.html` and `../image_sorter_v1_16_3.html`: keep as they are; read them only when the merge item above starts.

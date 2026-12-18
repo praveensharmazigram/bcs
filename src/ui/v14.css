@@ -433,3 +433,23 @@ input,select,textarea{min-width:0;max-width:100%}
 :root[data-bcs-style=neon]{background-color:var(--bg)}
 :root[data-bcs-style=neon] body{background-color:transparent}
 .code-rain{opacity:.34}
+
+/* v0.19: a livelier quote card: its own emoji pops in with every quote, a big quote mark, author always shown,
+   quotes slide in from the side, the card follows the finger, and a faint "tap · swipe" hint */
+.qcard{padding:16px 16px 22px;gap:14px;align-items:flex-start;border-style:solid;border-color:rgba(var(--a-rgb),.22);
+  background:linear-gradient(135deg,rgba(var(--a-rgb),.12),rgba(var(--c-rgb),.04) 60%,transparent);
+  transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .25s ease}
+.qcard:active{box-shadow:0 0 0 3px rgba(var(--a-rgb),.15)}
+.qc-emoji{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:26px;
+  background:rgba(var(--a-rgb),.12);animation:qc-pop .6s cubic-bezier(.3,1.6,.5,1) both}
+.qc-body{position:relative}
+.qc-mark{position:absolute;left:-4px;top:-18px;font:700 44px/1 Georgia,serif;color:rgba(var(--a-rgb),.28);pointer-events:none}
+.qcard .thought-t{font-size:15px;line-height:1.5;font-weight:500;position:relative}
+.qcard .qc-author{margin-top:6px;font-size:12.5px;color:var(--accent);font-style:normal;font-weight:600}
+.qc-slide.next{animation:qc-in-r .7s cubic-bezier(.2,.8,.2,1) both}
+.qc-slide.prev{animation:qc-in-l .7s cubic-bezier(.2,.8,.2,1) both}
+.qc-hint{position:absolute;right:12px;bottom:6px;font-size:10px;letter-spacing:.06em;color:var(--muted);opacity:.55;pointer-events:none}
+@keyframes qc-pop{0%{transform:scale(.3) rotate(-25deg);opacity:0}100%{transform:none;opacity:1}}
+@keyframes qc-in-r{0%{opacity:0;transform:translateX(28px);filter:blur(2px)}100%{opacity:1;transform:none;filter:none}}
+@keyframes qc-in-l{0%{opacity:0;transform:translateX(-28px);filter:blur(2px)}100%{opacity:1;transform:none;filter:none}}
+@media (prefers-reduced-motion:reduce){.qc-emoji,.qc-slide.next,.qc-slide.prev{animation:qc-fade .3s both}}

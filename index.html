@@ -82,7 +82,9 @@
     <div class="sp-name">Business Card Scanner</div>
     <div class="sp-sub" id="sp-sub">works offline · your data stays on this phone</div>
     <div class="sp-bar" aria-hidden="true"><i></i></div>
-    <div class="sp-hint">tap the card · © 2026 Praveen Sharma</div>
+    <!-- v0.18: <div class="sp-hint">tap the card · © 2026 Praveen Sharma</div> -->
+    <!-- v0.19: the version at the bottom of the opening screen; %BCS_VERSION% is filled in at build time from src/version.ts -->
+    <div class="sp-hint">tap the card · v%BCS_VERSION% · © 2026 Praveen Sharma</div>
   </div>
   <script>
     (function () {
