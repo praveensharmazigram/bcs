@@ -44,11 +44,31 @@
     @keyframes sp-type{to{width:21ch}}
     @keyframes sp-caret{50%{border-color:transparent}}
     @keyframes sp-pop{40%{transform:scale(1.12) rotate(-4deg)}100%{transform:none}}
+    /* v0.15: smoother opening: the card floats in, every step finishes inside the ~2 s the screen is shown,
+       a thin bar shows progress, the card tilts toward a finger or mouse, and the screen leaves with a soft fade */
+    #splash{transition:opacity .5s cubic-bezier(.2,.7,.2,1),transform .5s cubic-bezier(.2,.7,.2,1)}
+    #splash.out{transform:scale(1.06)}
+    #splash .sp-logo{transition:transform .25s ease-out;will-change:transform}
+    #splash svg{animation:sp-float-in .7s cubic-bezier(.2,.9,.3,1.25) both;filter:drop-shadow(0 6px 18px color-mix(in srgb,var(--sp-ac) 35%,transparent))}
+    #splash .sp-card{animation:sp-draw .8s .1s ease forwards}
+    #splash .sp-corner{animation:sp-in .3s .6s forwards}
+    #splash .sp-txt{animation:sp-in .4s .4s forwards}
+    #splash .sp-line{animation:sp-scan 1.4s .7s ease-in-out infinite}
+    #splash .sp-name{animation:sp-type .9s .35s steps(21) forwards,sp-caret .7s step-end infinite}
+    #splash .sp-sub{animation:sp-rise .5s .95s ease forwards;transform:translateY(6px)}
+    #splash .sp-hint{animation:sp-in .4s 1.1s forwards}
+    #splash .sp-bar{width:160px;height:3px;border-radius:3px;background:color-mix(in srgb,var(--sp-mu) 25%,transparent);overflow:hidden;opacity:0;animation:sp-in .3s .3s forwards}
+    #splash .sp-bar i{display:block;height:100%;width:100%;background:var(--sp-ac);transform-origin:left;transform:scaleX(0);animation:sp-fill 1.9s .1s cubic-bezier(.4,0,.2,1) forwards}
+    @keyframes sp-float-in{from{opacity:0;transform:translateY(14px) scale(.86)}to{opacity:1;transform:none}}
+    @keyframes sp-rise{to{opacity:1;transform:none}}
+    @keyframes sp-fill{to{transform:scaleX(1)}}
     @media (prefers-reduced-motion:reduce){#splash *{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}
   </style>
 </head>
 <body>
   <div id="splash" data-t="neon" role="status" aria-label="Business Card Scanner is starting">
+    <!-- v0.15: the card sits in a wrapper so it can tilt toward the finger -->
+    <div class="sp-logo" id="sp-logo">
     <svg viewBox="0 0 120 90" aria-hidden="true">
       <rect class="sp-card" x="6" y="10" width="108" height="70" rx="10" />
       <path class="sp-corner" d="M2 22V6h16M102 6h16v16M118 68v16h-16M18 84H2V68" />
@@ -56,8 +76,10 @@
       <rect class="sp-line" x="12" y="14" width="96" height="2" rx="1" />
       <circle class="sp-eye" cx="96" cy="24" r="3" />
     </svg>
+    </div>
     <div class="sp-name">Business Card Scanner</div>
     <div class="sp-sub" id="sp-sub">works offline · your data stays on this phone</div>
+    <div class="sp-bar" aria-hidden="true"><i></i></div>
     <div class="sp-hint">tap the card · © 2026 Praveen Sharma</div>
   </div>
   <script>
@@ -71,7 +93,16 @@
       el.setAttribute('data-t', t);
       var lines = ['reading cards, no internet needed', 'your leads stay on this phone', 'Bit says hi 👋', 'scan · note · follow up'], i = 0;
       el.addEventListener('click', function () { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); var s = document.getElementById('sp-sub'); s.textContent = lines[i++ % lines.length]; s.style.opacity = 1; });
+      // v0.15: the card leans a little toward the finger or mouse, and settles back when it leaves
+      var logo = document.getElementById('sp-logo');
+      el.addEventListener('pointermove', function (e) {
+        var x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5;
+        logo.style.transform = 'perspective(500px) rotateY(' + (x * 18) + 'deg) rotateX(' + (-y * 18) + 'deg)';
+      });
+      el.addEventListener('pointerleave', function () { logo.style.transform = ''; });
       window.__bcsSplashAt = Date.now();
+      // v0.15: loading the app can hold the first frame back, so count the time from when the screen is really drawn
+      requestAnimationFrame(function () { window.__bcsSplashAt = Date.now(); });
       // never stays more than 9 s, so a start-up problem is always visible
       setTimeout(function () { if (el.parentNode) { el.classList.add('out'); setTimeout(function () { el.remove(); }, 420); } }, 9000);
     })();

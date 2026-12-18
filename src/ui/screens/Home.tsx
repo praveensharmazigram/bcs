@@ -60,6 +60,8 @@ export default function Home({ onScan }: { onScan: (mode?: 'voice') => void }) {
 
   return (
     <div className="screen">
+      {/* v0.15: install panel first, at the very top, until BCS is installed or "Not now" is tapped */}
+      <InstallCard />
       <header className="dash-head">
         <div className="grow">
           <p className="path">bcs://home</p>
@@ -87,7 +89,7 @@ export default function Home({ onScan }: { onScan: (mode?: 'voice') => void }) {
 
       {/* v0.14: is the data safe, and is the app installed */}
       <BackupCard />
-      <InstallCard />
+      {/* v0.14: <InstallCard /> (v0.15: moved to the top) */}
 
       {needsInfo > 0 && (
         <button className="alertbar" onClick={() => go('leads/needs-info')}>

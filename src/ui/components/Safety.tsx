@@ -126,7 +126,8 @@ export function SafetySheetHost() {
         async () => { const ok = await askKeepData(); setKeep(ok); setKeepTried(true); if (ok) toast({ text: 'The browser will keep BCS data.', tone: 'ok' }); },
         keep === null && !navigator.storage?.persist ? 'This browser does not offer it.' : undefined)}
       {keepTried && !keep && <p className="small muted">The browser decides this by itself, without a pop-up. It turns on once BCS is installed or notifications are allowed; BCS checks again each time it opens.</p>}
-      <p className="small muted">If the browser is uninstalled or its data is cleared, only backup files survive. Back up from Menu › Backup and safety.</p>
+      {/* v0.14: <p className="small muted">If the browser is uninstalled or its data is cleared, only backup files survive. Back up from Menu › Backup and safety.</p> */}
+      <p className="small muted">If the browser is uninstalled or its data is cleared, only backup files survive. Back up from Setup › Backup and safety.</p>
       <button className="btn primary wide" onClick={close}>Done</button>
     </Sheet>
   );

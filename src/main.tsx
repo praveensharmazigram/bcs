@@ -60,7 +60,10 @@ createRoot(document.getElementById('root')!).render(
 
 // v0.14: the opening screen in index.html stays at least 1.1 s (so its animation reads), then fades out
 const splash = document.getElementById('splash');
-if (splash) {
+// v0.15: wait for the next frame first, so the time counts from when the splash was really on screen
+if (splash) requestAnimationFrame(() => {
   const shownAt = (window as unknown as { __bcsSplashAt?: number }).__bcsSplashAt ?? Date.now();
-  window.setTimeout(() => { splash.classList.add('out'); window.setTimeout(() => splash.remove(), 420); }, Math.max(0, 1100 - (Date.now() - shownAt)));
-}
+  // v0.14: window.setTimeout(() => { splash.classList.add('out'); window.setTimeout(() => splash.remove(), 420); }, Math.max(0, 1100 - (Date.now() - shownAt)));
+  // v0.15: about 2 s, so the whole animation plays and the bar fills, then a 0.5 s fade
+  window.setTimeout(() => { splash.classList.add('out'); window.setTimeout(() => splash.remove(), 520); }, Math.max(0, 2000 - (Date.now() - shownAt)));
+});

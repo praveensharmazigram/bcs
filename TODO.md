@@ -18,7 +18,7 @@ Put them together in Menu › Backup and safety (and Settings where it fits), ea
 - [ ] **Languages:** transcribe Hindi, Hinglish (Hindi and English mixed) and English; detect the language by itself, show it on the note, and allow a manual pick.
 
 ### Home screen (asked 2026-12-18)
-- [ ] **Install panel on top:** show the "Install BCS" panel at the top of Home, above the stats, until the app is installed or "Not now" is tapped.
+- [x] **Install panel on top** (done, also on the Welcome screen): show the "Install BCS" panel at the top of Home, above the stats, until the app is installed or "Not now" is tapped.
 
 ### Merge Card Scanner (main) and Image Sorter (optional) into BCS (asked 2026-12-18)
 Source files: `../card_scanner_v8_0.html` (main) and `../image_sorter_v1_16_3.html` (optional). Do not change them; study them only when this item starts.

@@ -56,7 +56,9 @@ const TABS = [
   { key: 'leads', label: 'Leads', icon: 'leads' },
   { key: 'scan', label: 'Scan', icon: 'scan' },
   { key: 'cards', label: 'Cards', icon: 'cards' },
-  { key: 'more', label: 'Menu', icon: 'menu' }
+  // v0.14: { key: 'more', label: 'Menu', icon: 'menu' }
+  // v0.15: the last tab is Setup, with a gear
+  { key: 'more', label: 'Setup', icon: 'settings' }
 ];
 
 export default function App() {
@@ -180,10 +182,18 @@ function More({ toReview }: { toReview: number }) {
       <Icon name="chevron" size={18} className="muted" />
     </button>
   );
+  // v0.15: a group that folds open and shut
+  const section = (title: string, open: boolean, items: ReactElement) => (
+    <details className="msec" open={open}>
+      <summary><h2>{title}</h2><Icon name="chevron" size={18} className="msec-chev" /></summary>
+      <div className="mgroup">{items}</div>
+    </details>
+  );
   return (
     <div className="screen">
       <p className="path">bcs://menu</p>
-      <h1>Menu</h1>
+      {/* v0.14: <h1>Menu</h1> */}
+      <h1>Setup</h1>
       {/* v0.11 base: <div className="me"><span className="me-dot" /> */}
       <button className="me" onClick={() => go('profile')} aria-label="Your profile">
         <Avatar id={s?.deviceCode ?? 'me'} name={s?.userName || 'You'} size={44} />
@@ -193,34 +203,34 @@ function More({ toReview }: { toReview: number }) {
         </div>
         <Icon name="chevron" size={18} className="muted" />
       </button>
-      <h2>Work</h2>
-      <div className="mgroup">
-        {item('review', 'inbox', 'Scans to review', 'Check scanned cards and save them as leads', toReview)}
-        {item('duplicates', 'dup', 'Duplicates', 'Merge or keep leads that look the same', dups)}
-        {item('team', 'team', 'Team and backup', 'Work together offline, back up and restore')}
-        {/* v0.14 */}
-        {item('reports', 'history', 'Reports', 'Dashboard, charts and stats, with export')}
-      </div>
-      <h2>Safety</h2>
-      <div className="mgroup">
-        {item('backup', 'check', 'Backup and safety', 'Back up, restore, storage and what survives what')}
-        {item('install', 'plus', 'Install app', 'Add BCS to your home screen')}
-      </div>
-      <h2>Tools</h2>
-      <div className="mgroup">
-        {item('export', 'export', 'Export', 'CSV, Excel and ZIP with card photos')}
-        {item('codes', 'qr', 'QR and barcode maker', 'Make a code for any text or contact')}
-        {item('cards', 'cards', 'Card gallery', 'Every card photo, named after its lead')}
-      </div>
-      <h2>App</h2>
-      <div className="mgroup">
-        {/* v0.13: the theme picker, with the current look */}
-        <ThemeRow />
-        {item('settings', 'settings', 'Settings', 'Look, fields, lead IDs, AI models, duplicates')}
-        {item('profile', 'pen', 'Profile', 'Your name on every lead and card you add or change')}
-        {item('help', 'note', 'Help guide', 'How every part of the app works')}
-        {item('help/demo', 'bolt', 'Guided demo', 'Try the whole app on sample data')}
-      </div>
+      {/* v0.14: four open groups (Work, Safety, Tools, App), each an <h2> over a <div className="mgroup">.
+          v0.15: the same items in groups that fold; only Work, the one used most, starts open. */}
+      {section('Work', true,
+        <>
+          {item('review', 'inbox', 'Scans to review', 'Check scanned cards and save them as leads', toReview)}
+          {item('duplicates', 'dup', 'Duplicates', 'Merge or keep leads that look the same', dups)}
+          {item('team', 'team', 'Team and backup', 'Work together offline, back up and restore')}
+          {item('reports', 'history', 'Reports', 'Dashboard, charts and stats, with export')}
+        </>)}
+      {section('Safety', false,
+        <>
+          {item('backup', 'check', 'Backup and safety', 'Back up, restore, storage and what survives what')}
+          {item('install', 'plus', 'Install app', 'Add BCS to your home screen')}
+        </>)}
+      {section('Tools', false,
+        <>
+          {item('export', 'export', 'Export', 'CSV, Excel and ZIP with card photos')}
+          {item('codes', 'qr', 'QR and barcode maker', 'Make a code for any text or contact')}
+          {item('cards', 'cards', 'Card gallery', 'Every card photo, named after its lead')}
+        </>)}
+      {section('App', false,
+        <>
+          <ThemeRow />
+          {item('settings', 'settings', 'Settings', 'Look, fields, lead IDs, AI models, duplicates')}
+          {item('profile', 'pen', 'Profile', 'Your name on every lead and card you add or change')}
+          {item('help', 'note', 'Help guide', 'How every part of the app works')}
+          {item('help/demo', 'bolt', 'Guided demo', 'Try the whole app on sample data')}
+        </>)}
       {/* v0.13: <p className="muted small mono center">BCS v{APP_VERSION} · everything stays on this phone</p> */}
       <p className="muted small mono center">BCS v{APP_VERSION} · everything stays on this phone<br />{APP_COPYRIGHT}</p>
     </div>

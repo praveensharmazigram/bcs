@@ -38,7 +38,8 @@ const SECTIONS: Sec[] = [
     'Type a note, or record a voice note. Voice notes are turned into text and a short summary on the phone.',
     'Write things like "hot lead, budget 10 lakh, call next Monday" and the app suggests quality, budget and follow-up.'] },
   { id: 'dups', icon: 'dup', title: 'Duplicates', body: [
-    'Leads that share an email, phone, website or a very similar name and company are listed under Menu > Duplicates.',
+    // v0.14: 'Leads that share an email, phone, website or a very similar name and company are listed under Menu > Duplicates.',
+    'Leads that share an email, phone, website or a very similar name and company are listed under Setup > Duplicates.',
     'Merge keeps one lead with everything from both. Keep both marks the pair as checked.'] },
   { id: 'export', icon: 'export', title: 'Export', body: [
     'Export to CSV, Excel, or a ZIP with the spreadsheet, every card photo and every voice note.',
@@ -64,18 +65,21 @@ const SECTIONS: Sec[] = [
     'This storage is erased if you clear the browser\'s data or site data, uninstall the browser or the BCS app, or reset the phone. It can also be cleared by the browser when the phone is very low on space, unless "Keep my data" is on.',
     'So keep backup files outside the browser. A backup file survives all of the above. When BCS later becomes an Android APK, it will also save copies into the phone\'s own storage.'] },
   { id: 'backup', icon: 'check', title: 'Backups and restore', body: [
-    'Menu > Backup and safety. One tap makes a single file with every lead, card photo, note, voice note and pending scan. Save it to Files, Google Drive, WhatsApp to yourself, a computer or a pen drive.',
+    // v0.14: 'Menu > Backup and safety. One tap makes a single file with every lead, card photo, note, voice note and pending scan. Save it to Files, Google Drive, WhatsApp to yourself, a computer or a pen drive.',
+    'Setup > Backup and safety. One tap makes a single file with every lead, card photo, note, voice note and pending scan. Save it to Files, Google Drive, WhatsApp to yourself, a computer or a pen drive.',
     'Protect the file with a password if you like. BCS does not keep the password; without it the file cannot be opened.',
     'Automatic: on a computer (Chrome or Edge) pick a backup folder and BCS writes a backup there by itself while it is open. Phone browsers do not let a web app write files by itself, so BCS reminds you when a backup is due, when many changes are not backed up and when storage is nearly full, and one tap saves it.',
     'Restore: choose the file on any phone. It is merged in: newer edits win and nothing already there is deleted. A teammate\'s sync file restores the same way.',
     'Home shows a warning card whenever your data is at risk. Tap it to back up.'] },
   { id: 'install', icon: 'plus', title: 'Installing BCS', body: [
-    'Android (Chrome, Edge, Samsung Internet): tap Install BCS on Home or Menu > Install app, then Install. A message shows while it is added and when it is done. On a computer it works the same way.',
+    // v0.14: 'Android (Chrome, Edge, Samsung Internet): tap Install BCS on Home or Menu > Install app, then Install. A message shows while it is added and when it is done. On a computer it works the same way.',
+    'Android (Chrome, Edge, Samsung Internet): tap Install BCS on Home or Setup > Install app, then Install. A message shows while it is added and when it is done. On a computer it works the same way.',
     'iPhone and iPad: open BCS in Safari, tap Share, then Add to Home Screen, then Add. Other iPhone browsers cannot install apps.',
     'Once installed, BCS opens full screen from its icon, works offline and gets notifications. On Android, links to BCS open the app; on iPhone, links open Safari, so use the home screen icon.',
     'Installed or not, your data is the same, because both use this browser\'s storage.'] },
   { id: 'reports', icon: 'history', title: 'Reports and dashboard', body: [
-    'Menu > Reports (or Reports on Home). Pick the last 7, 30 or 90 days or all time, and filter by event or teammate.',
+    // v0.14: 'Menu > Reports (or Reports on Home). Pick the last 7, 30 or 90 days or all time, and filter by event or teammate.',
+    'Setup > Reports (or Reports on Home). Pick the last 7, 30 or 90 days or all time, and filter by event or teammate.',
     'Key numbers: leads (and the change from the previous period), top quality leads, how many are complete, duplicates and scans waiting.',
     'Charts: leads per day, and leads by quality, opportunity type, teammate, event, source, status and missing details. Hover or long-press a bar for its exact number, tap a quality bar to open those leads, or use Table view.',
     'Follow-ups found in your notes are listed by date. Save the report as CSV, or the leads in the current view as Excel or CSV.'] },

@@ -1,7 +1,7 @@
 // Business Card Scanner (BCS) · © 2026 Praveen Sharma. All rights reserved.
 /**
  * v0.15 Welcome: the first screen on a new phone. Name and email are required before the app opens,
- * because the name is written on every lead you add or change. Both can be changed later in Menu › Profile.
+ * because the name is written on every lead you add or change. Both can be changed later in Setup › Profile.
  */
 import { useState } from 'react';
 import { saveSettings } from '../../services/settings';
@@ -27,6 +27,8 @@ export default function Welcome({ s }: { s: Settings | null }) {
 
   return (
     <div className="app welcome">
+      {/* v0.15: the same install panel as Home, on top, so the app can be installed before first use (outside the form so its buttons do not submit it) */}
+      <div className="welcome-install"><InstallCard /></div>
       <form className="screen welcome-card" onSubmit={start} noValidate>
         <span className="install-logo welcome-logo" aria-hidden="true">B</span>
         <h1>Welcome to BCS</h1>
@@ -40,10 +42,8 @@ export default function Welcome({ s }: { s: Settings | null }) {
           {tried && emailErr && <small className="field-err">{emailErr}</small>}
         </label>
         <button className="btn primary wide" type="submit">Continue</button>
-        <p className="small muted">Stays on this phone. You can change it later in Menu › Profile.</p>
+        <p className="small muted">Stays on this phone. You can change it later in Setup › Profile.</p>
       </form>
-      {/* v0.15: the same install panel as Home, so the app can be installed before first use (outside the form so its buttons do not submit it) */}
-      <div className="welcome-install"><InstallCard /></div>
     </div>
   );
 }

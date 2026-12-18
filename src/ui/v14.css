@@ -145,3 +145,13 @@ input,select,textarea{min-width:0;max-width:100%}
 .welcome{flex-direction:column;gap:14px}
 .welcome-install{width:100%;max-width:420px}
 .welcome-install:empty{display:none}
+
+/* v0.15: Setup groups fold open and shut */
+.msec{margin:0 0 6px}
+.msec>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;cursor:pointer;padding:4px 4px 4px 0;-webkit-tap-highlight-color:transparent}
+.msec>summary::-webkit-details-marker{display:none}
+.msec>summary h2{margin:16px 0 8px}
+.msec-chev{color:var(--muted);transition:transform .2s ease}
+.msec[open] .msec-chev{transform:rotate(90deg)}
+.msec[open]>.mgroup{animation:msec-open .2s ease}
+@keyframes msec-open{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
