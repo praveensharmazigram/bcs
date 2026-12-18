@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { saveSettings } from '../../services/settings';
 import type { Settings } from '../../db/types';
+import { InstallCard } from '../components/Safety';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -41,6 +42,8 @@ export default function Welcome({ s }: { s: Settings | null }) {
         <button className="btn primary wide" type="submit">Continue</button>
         <p className="small muted">Stays on this phone. You can change it later in Menu › Profile.</p>
       </form>
+      {/* v0.15: the same install panel as Home, so the app can be installed before first use (outside the form so its buttons do not submit it) */}
+      <div className="welcome-install"><InstallCard /></div>
     </div>
   );
 }
