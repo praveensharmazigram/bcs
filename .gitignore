@@ -35,3 +35,10 @@ android/capacitor-cordova-android-plugins/
 Thumbs.db
 .env
 .env.*
+
+# v0.15: card-reading test bench: real cards and their answer key stay on this PC
+bench/cards/
+bench/truth.json
+bench/map.tsv
+bench/picked.txt
+bench/results/

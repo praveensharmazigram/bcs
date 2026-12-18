@@ -23,7 +23,8 @@ describe('Zoho CRM export', () => {
     if (nobody.status !== 'saved') throw new Error();
     const f = await exportZohoCsv([r.lead, nobody.lead], d);
     // v0.7: expect(f.name).toMatch(/^ZohoCRM_Leads_Acme_\d{6}_v0\.7\.csv$/);
-    expect(f.name).toMatch(/^ZohoCRM_Leads_Acme_\d{6}_v\d+\.\d+\.csv$/);
+    // v0.15: expect(f.name).toMatch(/^ZohoCRM_Leads_Acme_\d{6}_v\d+\.\d+\.csv$/);
+    expect(f.name).toMatch(/^ZohoCRM_Leads_Acme_\d{6}_v\d+\.\d+(\.\d+)?\.csv$/); // v0.15.1: patch versions
     const text = (await f.blob.text()).replace(/^\uFEFF/, '');
     const [head, row1, ...rest] = text.split('\r\n');
     const h = head.split(',');

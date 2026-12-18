@@ -28,6 +28,13 @@ import { scanCardNow } from '../../services/scanQueue';
 import type { DraftCard } from '../../db/types';
 import Combo, { QuickPick } from '../components/Combo';
 import { countryNames, statesOf, countryDisplay } from '../../services/geo';
+import { getCountryCallingCode, type CountryCode } from 'libphonenumber-js/max';
+
+// v0.15.1: plain-words phone hint, e.g. "+91 is added if you leave out the country code".
+function phoneHint(iso?: string): string {
+  try { return iso ? `+${getCountryCallingCode(iso.toUpperCase() as CountryCode)} is added if you leave out the country code` : 'Start with + and the country code'; }
+  catch { return 'Start with + and the country code'; }
+}
 import { DEFAULT_SOURCE, saveSettings } from '../../services/settings';
 
 // v0.15: what is typed in the form is kept here (IndexedDB) as you type, so leaving the screen loses nothing
@@ -487,7 +494,8 @@ export default function LeadEdit({ leadId, draftId }: { leadId?: string; draftId
         <div className="form-grid">
           <MultiBox label="Email" src={lead.fieldSources.emails?.from} list={emailList} inputMode="email" type="text"
             onChange={(a) => { setEmailList(a); markManual('emails'); }} />
-          <MultiBox label="Phone" src={lead.fieldSources.phones?.from} list={phoneList} inputMode="tel" type="tel" hint={`country ${settings?.defaultCountry || 'not set'} unless + is typed`}
+          <MultiBox label="Phone" src={lead.fieldSources.phones?.from} list={phoneList} inputMode="tel" type="tel" hint={phoneHint(settings?.defaultCountry)}
+            // v0.15: hint={`country ${settings?.defaultCountry || 'not set'} unless + is typed`}
             onChange={(a) => { setPhoneList(a); markManual('phones'); }} />
         </div>
         <Preview items={live.phones.map((p) => `${p.display} (${p.type})`)} />
