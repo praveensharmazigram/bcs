@@ -9,6 +9,7 @@ import { go } from '../router';
 import { InstallCard, openSafetySheet } from '../components/Safety';
 import { useSafety, makeBackup, restoreBackup, getBackupPrefs, setBackupPrefs, getBackupLog, chooseFolder, forgetFolder, folderSupported, askKeepData, isLocked, type BackupLog, type BackupPrefs } from '../../services/backup';
 import { toast } from '../toast';
+import ResetPanel from '../components/ResetPanel';
 
 const mb = (n: number) => (n / 1048576 < 1 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`);
 const when = (t: number) => new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -116,6 +117,13 @@ export default function Backup() {
             <button className="btn primary wide" disabled={!rpw} onClick={() => void restore(restorePw.file, rpw)}>Unlock and restore</button>
           </div>
         )}
+      </section>
+
+      {/* v0.15: reset settings, clear backups, clear data, clear everything */}
+      <section className="panel">
+        <h2>Reset and clear</h2>
+        <p className="small muted">Each one says what goes and what stays, and asks before anything is removed.</p>
+        <ResetPanel />
       </section>
 
       <section className="panel">

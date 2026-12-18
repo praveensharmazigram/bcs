@@ -155,3 +155,14 @@ input,select,textarea{min-width:0;max-width:100%}
 .msec[open] .msec-chev{transform:rotate(90deg)}
 .msec[open]>.mgroup{animation:msec-open .2s ease}
 @keyframes msec-open{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+
+/* v0.15: reset and clear */
+.btn.danger{background:var(--danger,#dc2626);border-color:var(--danger,#dc2626);color:#fff;font-weight:700}
+.btn.danger:disabled{opacity:.45}
+.mrow-ic.danger{color:var(--danger,#dc2626)}
+.reset-sheet{display:flex;flex-direction:column;gap:10px}
+.reset-sheet .btn.wide{margin-top:0}
+.reset-line{display:flex;gap:8px;align-items:flex-start;margin:0;font-size:14px;line-height:1.4}
+.reset-line .ic{margin-top:2px}
+.reset-line.bad .ic{color:var(--danger,#dc2626)}
+.reset-line.ok .ic{color:var(--ok,#16a34a)}

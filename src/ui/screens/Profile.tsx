@@ -12,10 +12,12 @@ import type { Settings } from '../../db/types';
 import { go } from '../router';
 import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
+import { ResetSheet, type ResetKind } from '../components/ResetPanel';
 
 export default function Profile() {
   const [s, setS] = useState<Settings>();
   const [saved, setSaved] = useState(false);
+  const [remove, setRemove] = useState<ResetKind | null>(null);
   useEffect(() => { void getSettings().then(setS); }, []);
   const me = s ? actor(s) : '';
   const mine = useLiveQuery(async () => {
@@ -73,6 +75,15 @@ export default function Profile() {
       <button className="btn primary wide" onClick={async () => { await saveSettings({ userName: s.userName.trim(), userEmail: s.userEmail?.trim(), userPhone: s.userPhone?.trim(), userRole: s.userRole?.trim(), userTeam: s.userTeam?.trim(), deviceName: s.deviceName.trim() }); setSaved(true); }}>
         {saved ? 'Saved ✓' : 'Save profile'}
       </button>
+      {/* v0.15: delete the profile (leads stay), or start BCS fresh on this phone */}
+      <div className="group">
+        <h3 className="gh">Remove</h3>
+        <div className="btn-col">
+          <button className="btn wide" onClick={() => setRemove('profile')}><Icon name="trash" size={18} /> Delete profile</button>
+          <button className="btn wide" onClick={() => setRemove('everything')}><Icon name="x" size={18} /> Delete profile and all data</button>
+        </div>
+      </div>
+      <ResetSheet kind={remove} onClose={() => setRemove(null)} />
     </div>
   );
 }
