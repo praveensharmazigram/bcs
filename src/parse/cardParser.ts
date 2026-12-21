@@ -238,6 +238,11 @@ export function parseCard(input: OcrLine[]): ParsedCard {
     if (lw.some((w) => NOT_NAME.has(w))) s -= 3; // v0.17
     if (sld && sld.length >= 4 && compact(c.text).includes(sld)) s -= 2; // v0.17: the brand name, not a person
     if (out.company && compact(c.text).length >= 4 && compact(out.company).includes(compact(c.text))) s -= 3; // v0.21: part of the company name ("FundVizer")
+    // v0.37: a line built on the website/email name ("Northwind", "NORTHWIND TRADERS" for northwind.com) or the same as the
+    // company is the brand, never the person, unless the person's own mailbox backs it
+    const brandish = !hit && ((sld.length >= 4 && (compact(c.text).includes(sld) || lw.some((w) => w.length >= 4 && sld.includes(w.replace(/[^a-z0-9]/g, '')))))
+      || (!!out.company && compact(c.text).length >= 3 && (compact(out.company).includes(compact(c.text)) || compact(c.text).includes(compact(out.company)))));
+    if (brandish) continue;
     if (s >= 2 && (!nb || s > nb.s || (s === nb.s && c.h > nb.c.h))) nb = { c, s, hit };
   }
   // v0.17: a personal email like sumeet.rathi@ beats a weak guess that shares nothing with it
@@ -266,6 +271,9 @@ export function parseCard(input: OcrLine[]): ParsedCard {
     });
     if (surname) { out.fullName += ' ' + surname.text.trim(); used.add(surname.i); }
   }
+
+  // v0.37: last check: a name that is just the company again is dropped (the lead keeps the company)
+  if (out.fullName && out.company && compact(out.fullName) === compact(out.company)) { delete out.fullName; delete out.confidence.fullName; }
 
   // title (+ department)
   const titleC = cands.filter((c) => !used.has(c.i) && hasWord(c.text, TITLE_WORDS) > 0 && digits(c.text) === 0);

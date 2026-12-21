@@ -90,3 +90,18 @@ describe30('name and company from the email', () => {
     expect30(p.company).toBe('Northwind Traders Private Limited');
   });
 });
+
+// v0.37: the company or brand line is never taken as the person's name
+describe30('company is not the person', () => {
+  const L = (text: string, y: number, h = 24) => ({ text, x: 10, y, w: 300, h, score: 0.9 });
+  it30('a big brand line matching the domain is not a name', () => {
+    const p = parseCard30([L('NORTHWIND TRADERS', 10, 60), L('info@northwind.com', 80), L('+91 98200 12345', 110)] as never);
+    expect30(p.fullName).toBeUndefined();
+    expect30(p.company).toBe('NORTHWIND TRADERS');
+  });
+  it30('the person still wins when a brand line is also there', () => {
+    const p = parseCard30([L('NORTHWIND TRADERS', 10, 60), L('Asha Verma', 80), L('Sales Manager', 110), L('asha@northwind.com', 140)] as never);
+    expect30(p.fullName).toBe('Asha Verma');
+    expect30(p.company).toBe('NORTHWIND TRADERS');
+  });
+});

@@ -209,13 +209,31 @@ export default function LeadDetail({ leadId, tab = 'info', action }: { leadId: s
       {tab === 'info' && <NoteSuggestions dets={sugs} defs={defs} onApply={applySugs} />}
       {tab === 'info' && (
         <>
+          {/* v0.37: every detail of the lead is shown here, not only contact and deal */}
+          <div className="group">
+            <h3 className="gh">Person and company <button className="link small" onClick={() => go('edit/' + encodeURIComponent(leadId))}>Edit</button></h3>
+            {row('Full name', lead.fullName, lead.fieldSources.fullName?.from)}
+            {row('Prefix', lead.prefix)}
+            {row('First name', lead.firstName, lead.fieldSources.firstName?.from)}
+            {row('Last name', lead.lastName, lead.fieldSources.lastName?.from)}
+            {row('Title / designation', lead.title, lead.fieldSources.title?.from)}
+            {row('Department', lead.department, lead.fieldSources.department?.from)}
+            {row('Company', lead.company, lead.fieldSources.company?.from)}
+            {!lead.fullName && !lead.company && !lead.title && <p className="muted small">No name or company yet.</p>}
+          </div>
           <div className="group">
             <h3 className="gh">Contact</h3>
             {lead.emails.map((e, i) => <div key={e.value}>{row(i ? 'Email ' + (i + 1) : 'Email', e.value, lead.fieldSources.emails?.from, 'mailto:' + e.value)}</div>)}
             {lead.phones.map((p, i) => <div key={p.e164}>{row(`${p.type[0].toUpperCase() + p.type.slice(1)}${i ? ' ' + (i + 1) : ''}`, p.display + (p.ext ? ` x${p.ext}` : ''), lead.fieldSources.phones?.from, 'tel:' + p.e164)}</div>)}
             {lead.websites.map((w) => <div key={w}>{row('Website', w, undefined, w)}</div>)}
             {row('LinkedIn', lead.linkedin, undefined, lead.linkedin)}
-            {row('Location', [lead.address?.city, lead.address?.state, lead.address?.country].filter(Boolean).join(', '))}
+            {/* v0.36: {row('Location', [lead.address?.city, lead.address?.state, lead.address?.country].filter(Boolean).join(', '))} */}
+            {/* v0.37: the whole address, each part on its own row */}
+            {row('Address', [lead.address?.line1, lead.address?.line2].filter(Boolean).join(', '), lead.fieldSources.address?.from)}
+            {row('City', lead.address?.city)}
+            {row('State', lead.address?.state)}
+            {row('Postal code', lead.address?.postalCode)}
+            {row('Country', lead.address?.country)}
             {!lead.emails.length && !lead.phones.length && <p className="muted small">No contact details yet.</p>}
           </div>
           <div className="group">
@@ -238,6 +256,16 @@ export default function LeadDetail({ leadId, tab = 'info', action }: { leadId: s
           <div className="group">
             <h3 className="gh">Summary <button className="link small" disabled={!!busy || !notes.length} onClick={refreshSummary}>{busy || (lead.summary ? 'Rewrite' : 'Write from notes')}</button></h3>
             {lead.summary ? <p className="summary">{lead.summary} <SourceBadge from={lead.fieldSources.summary?.from} /></p> : <p className="muted small">{notes.length ? 'No summary yet. Tap Write from notes.' : 'Add a note or a voice note, and a summary can be written from it.'}</p>}
+          </div>
+          {/* v0.37: who added and changed the lead, and when */}
+          <div className="group">
+            <h3 className="gh">Record</h3>
+            {row('Lead ID', lead.leadId)}
+            {row('Added', `${new Date(lead.createdAt).toLocaleString()}${lead.createdBy ? ' by ' + lead.createdBy : ''}`)}
+            {row('Last changed', `${new Date(lead.updatedAt).toLocaleString()}${lead.updatedBy ? ' by ' + lead.updatedBy : ''}`)}
+            {row('Cards', cards.length ? String(cards.length) : '')}
+            {row('Notes', notes.length ? String(notes.length) : '')}
+            {row('Voice notes', voice.length ? String(voice.length) : '')}
           </div>
         </>
       )}

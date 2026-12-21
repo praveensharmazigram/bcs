@@ -12,7 +12,8 @@ import { toast } from '../toast';
 import ResetPanel from '../components/ResetPanel';
 import { useLiveQuery } from 'dexie-react-hooks'; // v0.28
 import { db } from '../../db/schema'; // v0.28
-import { cleanWorkdriveLink, workdriveFolder, workdriveFile } from '../../services/workdrive'; // v0.28
+// v0.36: import { cleanWorkdriveLink, workdriveFolder, workdriveFile } from '../../services/workdrive'; // v0.28
+import { cleanWorkdriveLink, workdriveFolder, workdriveFile, workdriveLinkOf, DEFAULT_WORKDRIVE_LINK } from '../../services/workdrive'; // v0.37
 
 const mb = (n: number) => (n / 1048576 < 1 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`);
 const when = (t: number) => new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -169,11 +170,13 @@ export default function Backup() {
  */
 function WorkdrivePanel({ prefs, setP, busy, send }: { prefs: BackupPrefs; setP: (p: Partial<BackupPrefs>) => Promise<void>; busy: boolean; send: (tag: string) => Promise<void> }) {
   const event = useLiveQuery(async () => (await db.settings.get('settings'))?.currentEvent ?? '', [], '');
-  const [link, setLink] = useState(prefs.workdriveLink ?? '');
+  // v0.36: const [link, setLink] = useState(prefs.workdriveLink ?? '');
+  const [link, setLink] = useState(workdriveLinkOf(prefs.workdriveLink)); // v0.37: starts with the team link
   const [sent, setSent] = useState(false);
   const tag = prefs.workdriveTag ?? (event || 'Backup');
   const folder = workdriveFolder(tag);
-  const saved = cleanWorkdriveLink(prefs.workdriveLink ?? '');
+  // v0.36: const saved = cleanWorkdriveLink(prefs.workdriveLink ?? '');
+  const saved = cleanWorkdriveLink(workdriveLinkOf(prefs.workdriveLink));
   const choices = [...new Set([event, 'Sample', 'Test'].filter(Boolean))];
   async function copy() {
     try { await navigator.clipboard.writeText(folder); toast({ tone: 'ok', text: `Copied "${folder}". Paste it as the new folder name in WorkDrive.` }); }
@@ -185,7 +188,11 @@ function WorkdrivePanel({ prefs, setP, busy, send }: { prefs: BackupPrefs; setP:
       <p className="small muted">Keep backups in a shared WorkDrive folder. Zoho only lets its own pages upload through a shared link, so it is two taps: send the backup, then open the folder.</p>
       <label className="field"><span>WorkDrive folder link <small>· shared with upload access</small></span>
         <input type="url" inputMode="url" placeholder="https://workdrive.zohoexternal…" value={link} onChange={(e) => setLink(e.target.value)}
-          onBlur={() => { const c = cleanWorkdriveLink(link); if (link.trim() && !c) toast({ tone: 'warn', text: 'That is not a Zoho WorkDrive link.' }); void setP({ workdriveLink: c || undefined }); if (c) setLink(c); }} /></label>
+          // v0.36: onBlur={() => { const c = cleanWorkdriveLink(link); if (link.trim() && !c) toast(...); void setP({ workdriveLink: c || undefined }); if (c) setLink(c); }}
+          // v0.37: an empty box turns WorkDrive off on this phone; a wrong link is not saved
+          onBlur={() => { const c = cleanWorkdriveLink(link); if (!link.trim()) { void setP({ workdriveLink: '' }); return; } if (!c) { toast({ tone: 'warn', text: 'That is not a Zoho WorkDrive link.' }); setLink(workdriveLinkOf(prefs.workdriveLink)); return; } void setP({ workdriveLink: c }); setLink(c); }} /></label>
+      {/* v0.37: the team folder is set for everyone; it asks for its password in WorkDrive */}
+      <p className="small muted">{saved === DEFAULT_WORKDRIVE_LINK ? 'This is the team backup folder. WorkDrive asks for the folder password; ask your admin for it.' : <>Your own folder. <button type="button" className="link small" onClick={() => { setLink(DEFAULT_WORKDRIVE_LINK); void setP({ workdriveLink: undefined }); }}>Use the team folder</button></>}</p>
       <p className="small">Folder for this backup</p>
       <div className="chips">
         {choices.map((c) => <button key={c} type="button" className={'chip sm' + (tag === c ? ' on' : '')} aria-pressed={tag === c} onClick={() => void setP({ workdriveTag: c })}>{c}</button>)}

@@ -6,6 +6,16 @@
  */
 
 /** a WorkDrive share link (any Zoho data centre: .com, .in, .eu ...), or '' when it is not one */
+/**
+ * v0.37: the team's shared backup folder, set by the owner as the starting link. Each phone can change it in
+ * Backup (an empty box means no WorkDrive folder). The folder is password protected; the password is never kept
+ * in the app or the code, people type it in WorkDrive when asked.
+ */
+export const DEFAULT_WORKDRIVE_LINK = 'https://workdrive.zohoexternal.in/external/a020825cd248b171f380e75513f0455a13ea5667e7f4e5faf90e85e9118c0408';
+
+/** v0.37: the link this phone uses: its own choice, or the team link when none was set ('' = turned off) */
+export function workdriveLinkOf(saved?: string): string { return saved === undefined ? DEFAULT_WORKDRIVE_LINK : saved; }
+
 export function cleanWorkdriveLink(raw: string): string {
   const t = raw.trim();
   try {
