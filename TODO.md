@@ -2,7 +2,7 @@
 
 Requests waiting to be built, in the order they came in. Move an item to the README "What's new" list once it ships.
 
-## Planned (will do later) - status at v0.28, 2026-12-21
+## Planned (will do later) - status at v0.29, 2026-12-21
 One list of everything still open. Details are in the sections below. Nothing here is built until the owner says.
 
 | # | Item | Status | Section below |
@@ -10,7 +10,7 @@ One list of everything still open. Details are in the sections below. Nothing he
 | 1 | Card reading as good as Claude vision, offline (now 93% on 29 real cards, was 53%) | In progress | v0.17; Card Scanner merge: agreed scope |
 | 2 | Hybrid reader: card text to a small offline language model with the Card Scanner rules (about 1 GB) | Will do later | v0.17 |
 | 3 | "Max" reading: bigger vision model as an optional download for strong phones | Will do later | v0.17 |
-| 4 | Weak spots: job titles, company, city, event badges done v0.21; still open: two people on one card, blurry or dark photos | Partly done | v0.17 |
+| 4 | Weak spots: job titles, company, city, event badges done v0.21; two people on one card done v0.24; still open: blurry or dark photos | Partly done | v0.17 |
 | 5 | All Card Scanner features in BCS (Zoho Cliq zip flow, master files, summary) | In progress: summary, contacts file, master columns done v0.23; several people per photo done v0.24; source type and confidence done v0.25; summary picture and card photos ZIP done v0.26 | Merge Card Scanner |
 | 6 | Image Sorter features as options (app-wide and per user) | Planned | Merge Card Scanner |
 | 7 | End result into Zoho CRM Leads module | Planned | Merge Card Scanner |
@@ -109,8 +109,8 @@ Source files: `../card_scanner_v8_0.html` (main) and `../image_sorter_v1_16_3.ht
   - now: offline Excel/CSV made for Zoho CRM's own import;
   - later (plan only): direct import from BCS to Zoho CRM when online.
 - [ ] **Online when available, offline always:** use the internet when there is one (for example better reading of cards), and everything still works without it.
-- [ ] **Team offline, nearby:** 5–10 users with BCS at the same place, no internet. A lead added on one phone shows up on the others. (Linked-phone sync exists today; check it holds for 5–10 phones and covers everything.)
-- [ ] **Team reports:** dashboard and summary across all linked phones, such as leads by user, by day and by quality.
+- [x] **Team offline, nearby:** 5–10 users with BCS at the same place, no internet. A lead added on one phone shows up on the others. (Linked-phone sync exists today; check it holds for 5–10 phones and covers everything.) Done v0.22: tested with 10 phones in a line.
+- [x] **Team reports:** dashboard and summary across all linked phones, such as leads by user, by day and by quality. Done v0.22: team table in Reports.
 - [ ] **Accuracy:** card reading must match Claude's card scanner artifact / Claude vision. Download and bundle whatever models are needed so it works offline; measure accuracy on real cards before and after.
 
 ### Card Scanner merge: agreed scope (2026-12-18)
@@ -174,8 +174,9 @@ Source files: `../card_scanner_v8_0.html` (main) and `../image_sorter_v1_16_3.ht
 - [x] Card reading: reading bench (29 real cards, dev only, photos kept out of git). Score went from 53% to 83% (two-column cards, company from the email domain, junk lines no longer names, city and state from a city list).
 - [ ] **Will do later: hybrid reader.** Card text goes to a small offline language model with the Card Scanner prompt rules (Qwen 1.5B class, about 1 GB download), checked by the rules; measure on the bench.
 - [ ] **Will do later: "Max" reading** for strong phones: a bigger vision model as an optional download, used when the reading looks unsure.
-- [ ] **Will do later: still weak on the bench:** job titles (67%), company (72%), city (71%), cards with two people (one lead per person), event badges, blurry or dark photos.
-- [ ] **Will do later:** profile photo also on the first-run Welcome screen (optional).
+- [x] ~~Still weak on the bench: job titles (67%), company (72%), city (71%), cards with two people, event badges~~ Done: titles, company, city and badges v0.21; two people v0.24; badge type v0.25.
+- [ ] **Will do later: still weak on the bench:** blurry or dark photos.
+- [x] **Will do later:** profile photo also on the first-run Welcome screen (optional). Done v0.20.
 
 ### v0.18 (2026-12-18)
 - [x] Four themes: Light, Dark (charcoal), Navy (zigram.tech at night) and Cipher. Splash says Nova.
@@ -187,9 +188,9 @@ Source files: `../card_scanner_v8_0.html` (main) and `../image_sorter_v1_16_3.ht
 - [x] Version on the opening (logo) screen, at the bottom. "Check for update" in Setup.
 
 ### Setup layout (asked 2026-12-18) - will do later
-- [ ] One section in Setup for About and Help together.
-- [ ] Every Setup section always visible: the last 3 are closed (collapsed) now, so they are easy to miss; show them open, or at least clearly as sections that expand.
-- [ ] Nova: make its shadow a little stronger (will do later).
+- [x] One section in Setup for About and Help together. Done v0.20.
+- [x] Every Setup section always visible: the last 3 are closed (collapsed) now, so they are easy to miss; show them open, or at least clearly as sections that expand. Done v0.20 (rearranged again in v0.27).
+- [x] Nova: make its shadow a little stronger (will do later). Done v0.20.
 
 ### On hold (do nothing until asked)
 - `../card_scanner_v8_0.html` and `../image_sorter_v1_16_3.html`: keep as they are; read them only when the merge item above starts.
