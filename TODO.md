@@ -2,7 +2,7 @@
 
 Requests waiting to be built, in the order they came in. Move an item to the README "What's new" list once it ships.
 
-## Planned (will do later) - status at v0.21, 2026-12-21
+## Planned (will do later) - status at v0.22, 2026-12-21
 One list of everything still open. Details are in the sections below. Nothing here is built until the owner says.
 
 | # | Item | Status | Section below |
@@ -15,14 +15,18 @@ One list of everything still open. Details are in the sections below. Nothing he
 | 6 | Image Sorter features as options (app-wide and per user) | Planned | Merge Card Scanner |
 | 7 | End result into Zoho CRM Leads module | Planned | Merge Card Scanner |
 | 8 | Online when available (better reading), offline always | Planned | Merge Card Scanner |
-| 9 | Team offline nearby: check sync holds for 5-10 phones | Planned | Merge Card Scanner |
-| 10 | Team reports across linked phones | Planned | Merge Card Scanner |
+| 9 | Team offline nearby: check sync holds for 5-10 phones | Done v0.22 (tested: 10 phones in a line) | Merge Card Scanner |
+| 10 | Team reports across linked phones | Done v0.22 | Merge Card Scanner |
 | 11 | Optional online reading with an Anthropic API key (only if the owner gets one) | On hold | Card Scanner merge: agreed scope |
 | 12 | Push leads to Zoho through a web form (plan in docs/plan-zoho-webform.md) | Plan only, build when asked | Zoho web form push |
 | 13 | Profile photo on the first-run Welcome screen | Done v0.20 | v0.17 |
 | 14 | Setup: one section for About and Help | Done v0.20 | Setup layout |
 | 15 | Setup: all sections visible (last 3 are collapsed now) | Done v0.20 | Setup layout |
 | 16 | Nova: slightly stronger shadow | Done v0.20 | Setup layout |
+
+## v0.22 (2026-12-21)
+- [x] Reports › Team: one row per person from every linked phone (leads, today, top quality %, complete %, cards, voice, notes, last active). Tap a row to filter the whole report; share as a picture; included in the report CSV.
+- [x] Sync check: 10 phones paired in a line (data hops up to 9 times) - every lead and card reaches every phone in about 5 s, edits to one lead from both ends merge (tests/team10.test.ts).
 
 ## v0.21 (2026-12-21)
 - [x] Card reading 83% -> 93% on the 29-card bench: job title 67->91, company 72->91, city 71->90, country 71->93, name 88->92.

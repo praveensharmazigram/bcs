@@ -474,3 +474,11 @@ input,select,textarea{min-width:0;max-width:100%}
 .thumbs .thumb{cursor:zoom-in}
 .edit-del{margin-top:10px;background:transparent;color:var(--danger,#dc2626)}
 .big-img{align-items:center;z-index:60}
+/* v0.22: team table in Reports */
+.team-scroll{overflow-x:auto;margin:8px -4px 6px;-webkit-overflow-scrolling:touch}
+.team-table{border-collapse:collapse;width:100%;min-width:560px;font-size:.88rem}
+.team-table th,.team-table td{padding:8px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line,rgba(127,127,127,.2))}
+.team-table th:first-child{text-align:left;position:sticky;left:0;background:var(--card);z-index:1}
+.team-table thead th{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.team-table tbody tr{cursor:pointer}
+.team-table tbody tr.on th,.team-table tbody tr.on td{background:color-mix(in srgb,var(--accent) 14%,transparent)}

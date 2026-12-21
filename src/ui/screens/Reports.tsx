@@ -19,6 +19,8 @@ import { followUps, type FollowUpDue } from '../../services/alerts';
 import { FIELD_LABELS } from '../../services/missing';
 import { csvEscape } from '../../services/export/csv';
 import { toast } from '../toast';
+import { teamStats, teamCsvRows, type TeamRow } from '../../services/teamReport'; // v0.22
+import { ago } from '../components/Avatar'; // v0.22
 
 type Period = '7' | '30' | '90' | 'all';
 interface Bar { label: string; n: number; to?: string }
@@ -99,6 +101,32 @@ function Days({ leads, from, to, table }: { leads: Lead[]; from: number; to: num
   );
 }
 
+/** v0.22: what each person captured, from every linked phone (all phones hold the same synced data) */
+function TeamTable({ rows, onPick, picked, top }: { rows: TeamRow[]; onPick: (p: string) => void; picked: string; top?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) + '%' : '-');
+  return (
+    <section ref={ref} className="rpt-card share-wrap team-rpt" aria-label="Team">
+      <div className="share-head"><h3>Team</h3><ShareImage target={ref} name="report team" label="Share the team table as a picture" /></div>
+      {rows.length < 2 && <p className="muted small">Only {rows[0]?.person ?? 'you'} so far. Link a teammate's phone in Setup › Team and their leads show here too.</p>}
+      <div className="team-scroll">
+        <table className="team-table">
+          <thead><tr><th>Person</th><th>Leads</th><th>Today</th><th>{top || 'Top'}</th><th>Complete</th><th>Cards</th><th>Voice</th><th>Notes</th><th>Last active</th></tr></thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.person} className={picked === r.person ? 'on' : ''} onClick={() => onPick(picked === r.person ? '' : r.person)} title="Tap to show only this person">
+                <th scope="row">{r.person}</th><td><b>{r.leads}</b></td><td>{r.today}</td><td>{pct(r.top, r.leads)}</td><td>{pct(r.complete, r.leads)}</td>
+                <td>{r.cards}</td><td>{r.voice}</td><td>{r.notes}</td><td className="muted">{r.lastActive ? ago(r.lastActive) : '-'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="muted small">Tap a person to filter the whole report. Numbers cover the period and event picked above, from every linked phone.</p>
+    </section>
+  );
+}
+
 export default function Reports() {
   const kpiRef = useRef<HTMLDivElement>(null); // v0.15: share the numbers as a picture
   const all = useLiveQuery(() => db.leads.where('deleted').equals(0).toArray(), [], [] as Lead[]);
@@ -128,6 +156,17 @@ export default function Reports() {
     for (const l of leads) for (const f of l.missingFields) m.set(f, (m.get(f) ?? 0) + 1);
     return [...m].map(([f, n]) => ({ label: (FIELD_LABELS as Record<string, string>)[f] ?? f, n })).sort((a, b) => b.n - a.n);
   }, [leads]);
+  // v0.22: team table - cards, notes and voice added in the period (by the createdAt index, so old items are not read)
+  const qFrom = period === 'all' ? 0 : from; // stable: "All" with no leads would change `from` on every render
+  const extra = useLiveQuery(async () => ({
+    cards: await db.cards.where('createdAt').aboveOrEqual(qFrom).toArray(),
+    voice: await db.voice.where('createdAt').aboveOrEqual(qFrom).toArray(),
+    notes: await db.notes.where('createdAt').aboveOrEqual(qFrom).toArray()
+  }), [qFrom], { cards: [], voice: [], notes: [] });
+  // the team table ignores the person filter (it is the filter), so it is worked out from the period and event only
+  const teamLeads = useMemo(() => all.filter((l) => l.createdAt >= from && (!event || l.eventName === event)), [all, from, event]);
+  const today0 = dayStart(now);
+  const team = useMemo(() => teamStats(teamLeads, extra, { from: qFrom, today: today0, topQuality: top }), [teamLeads, extra, qFrom, top, today0]);
   const byQuality = useMemo(() => { const b = count(leads, (l) => l.leadQuality); const o = new Map(quality.map((q, i) => [q, i])); return b.sort((x, y) => (o.get(x.label) ?? 99) - (o.get(y.label) ?? 99)); }, [leads, quality]);
 
   async function exportReport() {
@@ -137,6 +176,7 @@ export default function Reports() {
     add('By quality', byQuality); add('By opportunity type', count(leads, (l) => l.opportunityType));
     add('By teammate', count(leads, (l) => who(l.createdBy))); add('By event', count(leads, (l) => l.eventName, 'No event'));
     /* v0.17: By status removed */ add('Missing details', gaps);
+    rows.push(...teamCsvRows(team)); // v0.22
     const csv = '\ufeff' + rows.map((r) => r.map(csvEscape).join(',')).join('\r\n');
     downloadBlob(`BCS_report_${new Date().toISOString().slice(0, 10)}.csv`, new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     toast({ tone: 'ok', text: 'Report saved as CSV.' });
@@ -173,6 +213,8 @@ export default function Reports() {
       </div>
 
       <Days leads={leads} from={from} to={now} table={table} />
+      {/* v0.22: one row per person across linked phones; tapping a row filters the report */}
+      <TeamTable rows={team} picked={mate} onPick={setMate} top={top} />
       <HBars title="By quality" bars={byQuality} total={total} table={table} onPick={pick('q:')} />
       <HBars title="By opportunity type" bars={count(leads, (l) => l.opportunityType)} total={total} table={table} />
       <HBars title="By teammate" bars={count(leads, (l) => who(l.createdBy))} total={total} table={table} />
