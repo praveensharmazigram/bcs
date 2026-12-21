@@ -2,7 +2,7 @@
 
 Requests waiting to be built, in the order they came in. Move an item to the README "What's new" list once it ships.
 
-## Planned (will do later) - status at v0.19, 2026-12-18
+## Planned (will do later) - status at v0.20, 2026-12-21
 One list of everything still open. Details are in the sections below. Nothing here is built until the owner says.
 
 | # | Item | Status | Section below |
@@ -19,10 +19,19 @@ One list of everything still open. Details are in the sections below. Nothing he
 | 10 | Team reports across linked phones | Planned | Merge Card Scanner |
 | 11 | Optional online reading with an Anthropic API key (only if the owner gets one) | On hold | Card Scanner merge: agreed scope |
 | 12 | Push leads to Zoho through a web form (plan in docs/plan-zoho-webform.md) | Plan only, build when asked | Zoho web form push |
-| 13 | Profile photo on the first-run Welcome screen | Will do later | v0.17 |
-| 14 | Setup: one section for About and Help | Will do later | Setup layout |
-| 15 | Setup: all sections visible (last 3 are collapsed now) | Will do later | Setup layout |
-| 16 | Nova: slightly stronger shadow | Will do later | Setup layout |
+| 13 | Profile photo on the first-run Welcome screen | Done v0.20 | v0.17 |
+| 14 | Setup: one section for About and Help | Done v0.20 | Setup layout |
+| 15 | Setup: all sections visible (last 3 are collapsed now) | Done v0.20 | Setup layout |
+| 16 | Nova: slightly stronger shadow | Done v0.20 | Setup layout |
+
+## v0.20 (2026-12-21)
+- [x] Delete a lead from the lead page top bar (bin button) and from Edit lead, with an in-app check instead of a browser pop-up.
+- [x] Delete a card photo or a voice note (bin button on each); it stays deleted on linked phones and the rest are renumbered.
+- [x] Edit lead shows the lead's card photos and voice notes, open, to view, play or delete.
+- [x] New lead: tap a card thumbnail to see it full size.
+- [x] Card gallery no longer shows cards of deleted leads.
+- [x] Setup: all groups always visible; one About and help section (help, demo, version, Check for update).
+- [x] Optional profile photo on the Welcome screen; Nova shadow a little stronger; theme hints name Navy too.
 
 ## Queued
 

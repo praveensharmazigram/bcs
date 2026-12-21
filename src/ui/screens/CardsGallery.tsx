@@ -9,7 +9,12 @@ import { ago } from '../components/Avatar';
 
 /** v0.11 Cards tab: every card photo, newest first, with who added it and when. Tap one to open its lead. */
 export default function CardsGallery() {
-  const cards = useLiveQuery(() => db.cards.reverse().sortBy('createdAt'), [], []);
+  // v0.11: const cards = useLiveQuery(() => db.cards.reverse().sortBy('createdAt'), [], []);
+  // v0.20: leave out deleted cards and the cards of deleted leads
+  const cards = useLiveQuery(async () => {
+    const liveIds = new Set((await db.leads.where('deleted').equals(0).toArray()).map((l) => l.leadId));
+    return (await db.cards.reverse().sortBy('createdAt')).filter((c) => !c.deleted && liveIds.has(c.leadId));
+  }, [], []);
   const [q, setQ] = useState('');
   const ql = q.trim().toLowerCase();
   const shown = cards.filter((c) => !ql || c.fileName.toLowerCase().includes(ql) || (c.createdBy ?? '').toLowerCase().includes(ql));

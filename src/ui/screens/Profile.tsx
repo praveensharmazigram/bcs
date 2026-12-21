@@ -16,7 +16,9 @@ import { ResetSheet, type ResetKind } from '../components/ResetPanel';
 import { squarePhoto } from '../../utils/image';
 
 /** v0.17: optional profile photo: tap the badge to pick one (camera or gallery); saved at once, on this phone only */
-function PhotoPicker({ s, onChange }: { s: Settings; onChange: (photo?: string) => void }) {
+// v0.17: function PhotoPicker({ s, onChange }
+// v0.20: exported so the Welcome screen can offer the same optional photo
+export function PhotoPicker({ s, onChange }: { s: Settings; onChange: (photo?: string) => void }) {
   const [busy, setBusy] = useState(false);
   const pick = async (file?: File) => {
     if (!file) return;
@@ -32,7 +34,8 @@ function PhotoPicker({ s, onChange }: { s: Settings; onChange: (photo?: string) 
         <span className="photo-badge" aria-hidden="true">{busy ? '…' : <Icon name="camera" size={13} />}</span>
         <input type="file" accept="image/*" hidden onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} />
       </label>
-      {s.userPhoto && <button className="link small" onClick={async () => { await saveSettings({ userPhoto: undefined }); onChange(undefined); }}>Remove photo</button>}
+      {/* v0.20: type="button" so it never submits the Welcome form */}
+      {s.userPhoto && <button type="button" className="link small" onClick={async () => { await saveSettings({ userPhoto: undefined }); onChange(undefined); }}>Remove photo</button>}
     </div>
   );
 }
@@ -50,8 +53,11 @@ export default function Profile() {
       added: leads.filter((l) => l.createdBy === me).length,
       changed: leads.filter((l) => l.updatedBy === me && l.createdBy !== me).length,
       notes: await db.notes.filter((n) => n.createdBy === me).count(),
-      cards: await db.cards.filter((c) => c.createdBy === me).count(),
-      voice: await db.voice.filter((v) => v.createdBy === me).count()
+      // v0.17: cards: await db.cards.filter((c) => c.createdBy === me).count(),
+      // v0.17: voice: await db.voice.filter((v) => v.createdBy === me).count()
+      // v0.20: deleted ones are not counted
+      cards: await db.cards.filter((c) => c.createdBy === me && !c.deleted).count(),
+      voice: await db.voice.filter((v) => v.createdBy === me && !v.deleted).count()
     };
   }, [me], { added: 0, changed: 0, notes: 0, cards: 0, voice: 0 });
   if (!s) return <div className="screen"><p className="muted mono">&gt; loading profile…</p></div>;

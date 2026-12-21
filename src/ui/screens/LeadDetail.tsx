@@ -19,6 +19,7 @@ import Buddy from '../components/Buddy';
 import CodeImage from '../components/CodeImage';
 // v0.14: import VoiceTranscript from '../components/VoiceTranscript';
 import VoiceList from '../components/VoiceList';
+import LeadCards, { ConfirmDelete } from '../components/LeadMedia'; // v0.20
 import { leadToVCard } from '../../parse/codeParser';
 import PresenceBanner from '../components/PresenceBanner';
 import Avatar, { ago } from '../components/Avatar';
@@ -126,6 +127,10 @@ export default function LeadDetail({ leadId, tab = 'info', action }: { leadId: s
         <button className="iconbtn" aria-label="Back to leads" onClick={() => go('leads')}><Icon name="back" /></button>
         <p className="path grow">lead://{lead.leadId}</p>
         <button className="iconbtn" aria-label="Edit all fields" onClick={() => go('edit/' + encodeURIComponent(leadId))}><Icon name="edit" /></button>
+        {/* v0.20: delete in plain sight, not only under More */}
+        <ConfirmDelete className="iconbtn" label="Delete lead" title={'Delete ' + (lead.fullName || lead.leadId) + '?'}
+          text="The lead, its card photos, notes and voice notes leave every list and export, on every linked phone."
+          onYes={async () => { await softDelete(leadId); go('leads'); }}><Icon name="trash" /></ConfirmDelete>
         <button className="iconbtn" aria-label="More" onClick={() => setSheet('more')}><Icon name="more" /></button>
       </div>
 
@@ -258,16 +263,9 @@ export default function LeadDetail({ leadId, tab = 'info', action }: { leadId: s
       {tab === 'cards' && (
         <div>
           <button className="addbar" onClick={() => setSheet('card')}><Icon name="plus" /> Add a card image</button>
-          <div className="cardgrid">
-            {cards.map((c) => (
-              <figure key={c.id}>
-                <ImgBlob blob={c.blob} alt={c.fileName} className="cardimg" onClick={() => setBig(c.blob)} />
-                {/* v0.11 base: <figcaption className="mono small">{c.fileName}</figcaption> */}
-                <figcaption className="mono small">{c.fileName}<br /><span className="muted">{c.createdBy} · {ago(c.createdAt)}</span></figcaption>
-              </figure>
-            ))}
-          </div>
-          {!cards.length && <p className="muted small center">No card photos yet.</p>}
+          {/* v0.11: a <div className="cardgrid"> of <figure> with <ImgBlob onClick={() => setBig(c.blob)}> and a caption, then "No card photos yet."
+              v0.20: the shared list, with tap to enlarge and delete */}
+          <LeadCards leadId={leadId} empty="No card photos yet." />
         </div>
       )}
 
@@ -331,7 +329,11 @@ export default function LeadDetail({ leadId, tab = 'info', action }: { leadId: s
           <button className="opt" onClick={() => go('edit/' + encodeURIComponent(leadId))}><Icon name="edit" size={18} /> Edit all fields</button>
           <button className="opt" onClick={() => { close(); t('qr'); }}><Icon name="qr" size={18} /> Contact QR and barcode</button>
           <button className="opt" onClick={() => { close(); t('history'); }}><Icon name="history" size={18} /> History</button>
-          <button className="opt danger" onClick={async () => { if (confirm('Move this lead to the bin? It is kept as a soft delete.')) { await softDelete(leadId); go('leads'); } }}><Icon name="trash" size={18} /> Delete lead</button>
+          {/* v0.11: <button className="opt danger" onClick={async () => { if (confirm('Move this lead to the bin? It is kept as a soft delete.')) { await softDelete(leadId); go('leads'); } }}><Icon name="trash" size={18} /> Delete lead</button> */}
+          {/* v0.20: asks inside the app (browser pop-ups can be blocked in an installed app) */}
+          <ConfirmDelete className="opt danger" label="Delete lead" title={'Delete ' + (lead.fullName || lead.leadId) + '?'}
+            text="The lead, its card photos, notes and voice notes leave every list and export, on every linked phone."
+            onYes={async () => { await softDelete(leadId); close(); go('leads'); }}><Icon name="trash" size={18} /> Delete lead</ConfirmDelete>
         </div>
       </Sheet>
 

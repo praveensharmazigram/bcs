@@ -7,7 +7,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import VoiceList from '../components/VoiceList';
 import { db } from '../../db/schema';
 import type { Lead, CustomFieldDef, Settings, Draft } from '../../db/types';
-import { emptyLead, saveLead, getLead, addNote, addCard, addVoice, mergeLeads, renameCards, logDup } from '../../db/repos/leads';
+// v0.19: import { emptyLead, saveLead, getLead, addNote, addCard, addVoice, mergeLeads, renameCards, logDup } from '../../db/repos/leads';
+import { emptyLead, saveLead, getLead, addNote, addCard, addVoice, mergeLeads, renameCards, logDup, softDelete } from '../../db/repos/leads';
 import { normalizeEmail, normalizePhone, normalizeWebsite, splitName, properCase, normalizeCompany, computeKeys } from '../../services/normalize';
 import { missingFields, suggestionsFor, FIELD_LABELS } from '../../services/missing';
 import type { DupMatch } from '../../services/dup';
@@ -15,6 +16,7 @@ import { pendingMedia } from '../pending';
 import { go } from '../router';
 // v0.15: import { ImgBlob } from '../components/MediaThumb';
 import { ImgBlob, AudioBlob } from '../components/MediaThumb';
+import LeadCards, { BigImage, ConfirmDelete } from '../components/LeadMedia'; // v0.20
 // v0.5: AI assist
 import { detectFromText, showValue, type Detection, type DetectContext } from '../../parse/noteDetector';
 import { detectContext, leadNotesText, newSuggestions, applyDetection, autoFill } from '../../services/assist';
@@ -53,6 +55,7 @@ export default function LeadEdit({ leadId, draftId }: { leadId?: string; draftId
   const picklists = useLiveQuery(() => db.picklists.toArray(), [], []);
   const defs = useLiveQuery(() => db.fieldDefs.toArray().then((a) => a.filter(fieldLive)), [], []);
   const [lead, setLead] = useState<Lead>(emptyLead());
+  const [big, setBig] = useState<Blob>(); // v0.20: card photo shown full size
   // v0.14: const [emailsText, setEmailsText] = useState('');
   // v0.14: const [phonesText, setPhonesText] = useState('');
   // v0.15: one email / phone per box, + adds another box; the joined text still feeds the same parsing as before
@@ -392,13 +395,22 @@ export default function LeadEdit({ leadId, draftId }: { leadId?: string; draftId
       {leadId && <p className="muted mono">{leadId}</p>}
       {leadId && <PresenceBanner leadId={leadId} editing />}
       {/* v0.15: hear the lead's voice notes (with transcript and summary) while editing */}
-      {leadId && <details className="panel voice-edit"><summary><b>Voice notes</b> <span className="muted small">· play, read or redo a transcript</span></summary><VoiceList leadId={leadId} empty="No voice notes for this lead yet." /></details>}
+      {/* v0.15: {leadId && <details className="panel voice-edit"><summary><b>Voice notes</b> <span className="muted small">· play, read or redo a transcript</span></summary><VoiceList leadId={leadId} empty="No voice notes for this lead yet." /></details>} */}
+      {/* v0.20: card photos and voice notes, open, so they can be seen, played or deleted while editing */}
+      {leadId && (
+        <div className="panel lead-media">
+          <b>Card photos</b>
+          <LeadCards leadId={leadId} empty="No card photos for this lead yet." />
+          <b className="lm-voice">Voice notes</b>
+          <VoiceList leadId={leadId} empty="No voice notes for this lead yet." />
+        </div>
+      )}
 
       {!leadId && (pending.cards.length > 0 || pending.voice.length > 0) && (
         <div className="panel">
           <b>Captured</b>
           <div className="thumbs">
-            {pending.cards.map((c, i) => <ImgBlob key={i} blob={c.blob} alt={`Card ${c.side}`} className="thumb" />)}
+            {pending.cards.map((c, i) => <ImgBlob key={i} blob={c.blob} alt={`Card ${c.side}`} className="thumb" onClick={() => setBig(c.blob)} />) /* v0.20: tap to enlarge */}
           </div>
           {/* v0.16: {pending.voice.length > 0 && <p className="muted">{pending.voice.length} voice note(s) will be attached.</p>} */}
           {pending.voice.length > 0 && <p className="muted small">{pending.voice.length} voice note(s) will be attached. Play them below.</p>}
@@ -434,7 +446,7 @@ export default function LeadEdit({ leadId, draftId }: { leadId?: string; draftId
             </label>
           </div>
           {scanning && <p className={'small ' + (scanning.endsWith('…') ? 'muted' : 'bad')}>{scanning}</p>}
-          {formCards.length > 0 && <div className="thumbs">{formCards.map((c, i) => <ImgBlob key={i} blob={c.thumb ?? c.blob} alt={`Card ${c.side}`} className="thumb" />)}</div>}
+          {formCards.length > 0 && <div className="thumbs">{formCards.map((c, i) => <ImgBlob key={i} blob={c.thumb ?? c.blob} alt={`Card ${c.side}`} className="thumb" onClick={() => setBig(c.blob)} />) /* v0.20: tap to enlarge */}</div>}
           {scanLeft.length > 0 && <div className="chips">{scanLeft.map((u, i) => <button key={i} className="chip" onClick={() => setNote((n) => (n ? n + '\n' : '') + u)}>{u}</button>)}</div>}
         </div>
       )}
@@ -445,7 +457,7 @@ export default function LeadEdit({ leadId, draftId }: { leadId?: string; draftId
           {/* v0.2: <b>Scanned card</b> <span className="muted small">· the fields below were filled from the photo; please check them</span> */}
           <b>{draft.kind === 'qr' ? 'Scanned code' : 'Scanned card'}</b> <span className="muted small">· the fields below were filled from the {draft.kind === 'qr' ? 'code' : 'photo'}; please check them</span>
           <div className="thumbs">
-            {draft.cards.map((c, i) => <ImgBlob key={i} blob={c.thumb ?? c.blob} alt={`Card ${c.side}`} className="thumb" />)}
+            {draft.cards.map((c, i) => <ImgBlob key={i} blob={c.thumb ?? c.blob} alt={`Card ${c.side}`} className="thumb" onClick={() => setBig(c.blob)} />) /* v0.20: tap to enlarge */}
           </div>
           {draft.error && <p className="bad small">{draft.error}</p>}
           {draft.cards.some((c) => c.sameAsLeadId && !c.sameAsLeadId.startsWith('draft:')) && (
@@ -586,6 +598,13 @@ export default function LeadEdit({ leadId, draftId }: { leadId?: string; draftId
       <datalist id="learn-event">{topValues(learnedData, 'eventName', 8).map((v) => <option key={v} value={v} />)}</datalist>
       {msg && <p className="err">{msg}</p>}
       <button className="btn primary wide" disabled={busy} onClick={() => save(false)}>Save lead</button>
+      {/* v0.20: delete a saved lead from its edit page too */}
+      {leadId && (
+        <ConfirmDelete className="btn danger wide edit-del" label="Delete lead" title="Delete this lead?"
+          text="The lead, its card photos, notes and voice notes leave every list and export, on every linked phone."
+          onYes={async () => { await softDelete(leadId); await dropAutoSave(); setTouched(false); go('leads'); }}>Delete lead</ConfirmDelete>
+      )}
+      <BigImage blob={big} onClose={() => setBig(undefined)} />
 
       {askMissing && settings && (
         <div className="sheet-bg" onClick={() => setAskMissing(false)}>

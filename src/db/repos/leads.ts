@@ -9,6 +9,7 @@ import { findDuplicates, type DupMatch } from '../../services/dup';
 import { missingFields } from '../../services/missing';
 import { fieldLive } from '../../sync/lists'; // v0.15: removed custom fields are kept only as markers
 import { applySourceRule } from '../../services/sourceRules';
+import { resequence } from '../../sync/engine'; // v0.20: renumber after a card or voice note is deleted
 
 export function emptyLead(): Lead {
   return {
@@ -143,6 +144,38 @@ export async function addVoice(leadId: string, blob: Blob, durationSec?: number,
   await d.voice.put(v);
   await touch(leadId, d);
   return v;
+}
+
+/** v0.20: where a deleted card, voice note or note goes. A plain delete would come back from a teammate's phone
+ *  (sync keeps the newest copy), so the record is moved off its lead, marked deleted and its file emptied. */
+export const DELETED_PREFIX = '~deleted:';
+export const isGone = (r: { deleted?: 0 | 1; leadId?: string }) => r.deleted === 1 || !!r.leadId?.startsWith(DELETED_PREFIX);
+
+export async function deleteCard(id: string, d: LeadDB = db) {
+  const c = await d.cards.get(id);
+  if (!c || isGone(c)) return;
+  const s = await getSettings(d);
+  await d.cards.put({ ...c, leadId: DELETED_PREFIX + c.leadId, cardCode: 'del:' + c.id, deleted: 1, blob: new Blob([]), thumb: undefined, dHash: undefined, updatedAt: Date.now(), updatedBy: actor(s) });
+  await resequenceLead(c.leadId, d);
+  await touch(c.leadId, d);
+}
+
+export async function deleteVoice(id: string, d: LeadDB = db) {
+  const v = await d.voice.get(id);
+  if (!v || isGone(v)) return;
+  const s = await getSettings(d);
+  const now = Date.now();
+  await d.voice.put({ ...v, leadId: DELETED_PREFIX + v.leadId, deleted: 1, blob: new Blob([]), status: 'saved', updatedAt: now, updatedBy: actor(s) });
+  // its transcript note goes too
+  const n = v.noteId ? await d.notes.get(v.noteId) : undefined;
+  if (n && !isGone(n)) await d.notes.put({ ...n, leadId: DELETED_PREFIX + n.leadId, deleted: 1, updatedAt: now, updatedBy: actor(s) });
+  await resequenceLead(v.leadId, d);
+  await touch(v.leadId, d);
+}
+
+// number the remaining cards and voice notes again (1, 2, 3…), the same way sync does
+async function resequenceLead(leadId: string, d: LeadDB) {
+  await resequence(d, leadId);
 }
 
 async function touch(leadId: string, d: LeadDB) {

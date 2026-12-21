@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { saveSettings } from '../../services/settings';
 import type { Settings } from '../../db/types';
 import { InstallCard } from '../components/Safety';
+import { PhotoPicker } from './Profile'; // v0.20
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -14,6 +15,7 @@ export default function Welcome({ s }: { s: Settings | null }) {
   const [name, setName] = useState(s?.userName ?? '');
   const [email, setEmail] = useState(s?.userEmail ?? '');
   const [tried, setTried] = useState(false);
+  const [photo, setPhoto] = useState<string | undefined>(s?.userPhoto); // v0.20
   const nameErr = !name.trim() ? 'Please enter your name.' : '';
   const emailErr = !email.trim() ? 'Please enter your email.' : !EMAIL.test(email.trim()) ? 'This does not look like an email address.' : '';
 
@@ -33,6 +35,11 @@ export default function Welcome({ s }: { s: Settings | null }) {
         <span className="install-logo welcome-logo" aria-hidden="true">B</span>
         <h1>Welcome to BCS</h1>
         <p className="muted">Tell us who you are. Your name goes on every lead you add or change, so your team can see who did what.</p>
+        {/* v0.20: optional profile photo, same picker as Setup › Profile */}
+        <div className="welcome-photo">
+          <PhotoPicker s={{ ...(s ?? {}), userName: name, userPhoto: photo } as Settings} onChange={setPhoto} />
+          <small className="muted">Photo · optional</small>
+        </div>
         <label className="field"><span>Name <small>· required</small></span>
           <input autoFocus autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={tried && !!nameErr} />
           {tried && nameErr && <small className="field-err">{nameErr}</small>}

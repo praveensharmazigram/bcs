@@ -7,6 +7,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/schema';
 import { AudioBlob } from './MediaThumb';
 import VoiceTranscript from './VoiceTranscript';
+import { deleteVoice } from '../../db/repos/leads'; // v0.20
+import { ConfirmDelete } from './LeadMedia'; // v0.20
 
 const len = (s?: number) => (s ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}` : '');
 
@@ -17,7 +19,10 @@ export default function VoiceList({ leadId, empty }: { leadId: string; empty?: s
     <div className="timeline">
       {voice.map((v) => (
         <div key={v.id} className="note voice-card">
-          <div className="mono small">{v.fileName}{v.durationSec ? ' · ' + len(v.durationSec) : ''}</div>
+          {/* v0.15: <div className="mono small">{v.fileName}{v.durationSec ? ' · ' + len(v.durationSec) : ''}</div> */}
+          {/* v0.20: with a delete button */}
+          <div className="mono small voice-head"><span className="grow">{v.fileName}{v.durationSec ? ' · ' + len(v.durationSec) : ''}</span>
+            <ConfirmDelete label={'Delete ' + v.fileName} title="Delete this voice note?" text={v.fileName + ' and its transcript are removed from this lead on every linked phone. This cannot be undone.'} onYes={() => deleteVoice(v.id)} /></div>
           <AudioBlob blob={v.blob} />
           <VoiceTranscript v={v} />
         </div>

@@ -181,7 +181,8 @@ function ThemeRow() {
     <button className="mrow" onClick={openThemePicker}>
       <span className="mrow-ic"><Swatch t={t} size="dot" /></span>
       {/* v0.14: <span className="grow"><b>Theme</b><small>Now: {t.label} · Neon Grid, Dark or Light</small></span> */}
-      <span className="grow"><b>Theme</b><small>Now: {t.label} · Cipher, Dark or Light</small></span>
+      {/* v0.18: <span className="grow"><b>Theme</b><small>Now: {t.label} · Cipher, Dark or Light</small></span> */}
+      <span className="grow"><b>Theme</b><small>Now: {t.label} · Cipher, Dark, Navy or Light</small></span>
       <Icon name="chevron" size={18} className="muted" />
     </button>
   );
@@ -205,12 +206,17 @@ function More({ toReview }: { toReview: number }) {
     </button>
   );
   // v0.15: a group that folds open and shut
-  const section = (title: string, open: boolean, items: ReactElement) => (
-    <details className="msec" open={open}>
-      <summary><h2>{title}</h2><Icon name="chevron" size={18} className="msec-chev" /></summary>
-      <div className="mgroup">{items}</div>
-    </details>
-  );
+  // v0.15: <details className="msec" open={open}><summary><h2>{title}</h2><Icon name="chevron" size={18} className="msec-chev" /></summary><div className="mgroup">{items}</div></details>
+  // v0.20: every group is always visible, no folding
+  const section = (title: string, open: boolean, items: ReactElement) => {
+    void open;
+    return (
+      <section className="msec msec-open">
+        <h2>{title}</h2>
+        <div className="mgroup">{items}</div>
+      </section>
+    );
+  };
   return (
     <div className="screen">
       <p className="path">bcs://menu</p>
@@ -266,13 +272,21 @@ function More({ toReview }: { toReview: number }) {
           <ThemeRow />
           {item('settings', 'settings', 'Settings', 'Look, fields, lead IDs, AI models, duplicates')}
           {item('profile', 'pen', 'Profile', 'Your name on every lead and card you add or change')}
+          {/* v0.19: help and demo sat here; v0.20 moved them to About and help below */}
+        </>)}
+      {/* v0.20: one section for About and Help together */}
+      {section('About and help', true,
+        <>
           {item('help', 'note', 'Help guide', 'How every part of the app works')}
           {item('help/demo', 'bolt', 'Guided demo', 'Try the whole app on sample data')}
+          <div className="mrow about-row">
+            <span className="mrow-ic"><Icon name="check" /></span>
+            <span className="grow"><b>BCS v{APP_VERSION}</b><small>Everything stays on this phone · {APP_COPYRIGHT}</small></span>
+          </div>
+          <div className="about-update"><UpdateButton /></div>
         </>)}
       {/* v0.13: <p className="muted small mono center">BCS v{APP_VERSION} · everything stays on this phone</p> */}
-      <p className="muted small mono center">BCS v{APP_VERSION} · everything stays on this phone<br />{APP_COPYRIGHT}</p>
-      {/* v0.19: get a new release right away instead of waiting for the next automatic check */}
-      <UpdateButton />
+      {/* v0.19: <p className="muted small mono center">BCS v{APP_VERSION} · everything stays on this phone<br />{APP_COPYRIGHT}</p> <UpdateButton /> (v0.20: moved into About and help) */}
     </div>
   );
 }

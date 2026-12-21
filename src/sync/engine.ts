@@ -157,7 +157,9 @@ export async function applyRemote(d: LeadDB, table: SyncTable, remote: Rec): Pro
       await d.cards.put(clash && clash.id !== c.id ? { ...c, cardCode: 'tmp:' + c.id } : c);
     });
   } else await t.put(remote);
-  if (table === 'cards' || table === 'voice') await resequence(d, String(remote.leadId));
+  // v0.14: if (table === 'cards' || table === 'voice') await resequence(d, String(remote.leadId));
+  // v0.20: a deleted card or voice note sits under '~deleted:<leadId>'; renumber the lead it came from
+  if (table === 'cards' || table === 'voice') { const lid = String(remote.leadId); await resequence(d, lid.startsWith('~deleted:') ? lid.slice(9) : lid); }
   return true;
 }
 
