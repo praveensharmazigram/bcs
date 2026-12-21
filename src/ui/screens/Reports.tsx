@@ -14,8 +14,9 @@ import { db } from '../../db/schema';
 import type { Lead } from '../../db/types';
 import { go } from '../router';
 // v0.14: import { exportCsv, exportXlsx } from '../../services/export';
-import { exportCsv, exportXlsx, exportSummaryXlsx, exportVcf, leadsSummary, summaryText } from '../../services/export'; // v0.23
-import { downloadBlob } from '../../services/share';
+// v0.25: import { exportCsv, exportXlsx, exportSummaryXlsx, exportVcf, leadsSummary, summaryText } from '../../services/export'; // v0.23
+import { exportCsv, exportXlsx, exportSummaryXlsx, exportSummaryPng, exportVcf, leadsSummary, summaryText } from '../../services/export'; // v0.26
+import { downloadBlob, shareOrDownload } from '../../services/share'; // v0.26: shareOrDownload
 import { followUps, type FollowUpDue } from '../../services/alerts';
 import { FIELD_LABELS } from '../../services/missing';
 import { csvEscape } from '../../services/export/csv';
@@ -190,10 +191,13 @@ export default function Reports() {
   }
   // v0.23: Card Scanner's summary file, summary text and contacts file for the leads in this report
   const scopeText = [period === 'all' ? 'All time' : `Last ${period} days`, event || 'All events', mate || 'Everyone'].join(' · ');
-  async function moreExport(kind: 'sum' | 'copy' | 'vcf') {
+  // v0.25: async function moreExport(kind: 'sum' | 'copy' | 'vcf') {
+  async function moreExport(kind: 'sum' | 'copy' | 'vcf' | 'png') { // v0.26: summary picture
     if (!leads.length) return;
     try {
       if (kind === 'copy') { await navigator.clipboard.writeText(summaryText(await leadsSummary(leads, scopeText))); toast({ tone: 'ok', text: 'Summary copied. Paste it into a chat or email.' }); return; }
+      // v0.26: a picture goes to the share sheet (WhatsApp, mail), the files are saved
+      if (kind === 'png') { const p = await exportSummaryPng(leads, scopeText); await shareOrDownload(p.name, p.blob); return; }
       const f = kind === 'sum' ? await exportSummaryXlsx(leads, scopeText) : await exportVcf(leads);
       downloadBlob(f.name, f.blob);
       toast({ tone: 'ok', text: kind === 'sum' ? 'Summary saved as Excel.' : 'Contacts file saved.' });
@@ -251,6 +255,7 @@ export default function Reports() {
           {/* v0.23 */}
           <button className="btn wide" disabled={!total} onClick={() => void moreExport('sum')}>Summary (Excel)</button>
           <button className="btn wide" disabled={!total} onClick={() => void moreExport('copy')}>Copy summary as text</button>
+          <button className="btn wide" disabled={!total} onClick={() => void moreExport('png')}>Share summary as picture</button>{/* v0.26 */}
           <button className="btn wide" disabled={!total} onClick={() => void moreExport('vcf')}>Contacts file (.vcf)</button>
         </div>
       </section>

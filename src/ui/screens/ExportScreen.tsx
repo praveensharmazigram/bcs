@@ -5,7 +5,8 @@ import { db } from '../../db/schema';
 // v0.6: import { exportCsv, exportXlsx, exportZip, shareOrDownload } from '../../services/export';
 // v0.14: import { exportCsv, exportXlsx, exportZip, exportZohoCsv, shareOrDownload } from '../../services/export';
 // v0.15: import { exportCsv, exportXlsx, exportZip, exportZohoCsv, exportZohoAttachments, shareOrDownload } from '../../services/export';
-import { exportCsv, exportXlsx, exportZip, exportZohoCsv, exportZohoAttachments, exportSummaryXlsx, exportVcf, leadsSummary, summaryText, shareOrDownload } from '../../services/export';
+// v0.25: import { exportCsv, exportXlsx, exportZip, exportZohoCsv, exportZohoAttachments, exportSummaryXlsx, exportVcf, leadsSummary, summaryText, shareOrDownload } from '../../services/export';
+import { exportCsv, exportXlsx, exportZip, exportZohoCsv, exportZohoAttachments, exportSummaryXlsx, exportSummaryPng, exportCardPhotos, exportVcf, leadsSummary, summaryText, shareOrDownload } from '../../services/export';
 import { BUILTIN_COLS } from '../../services/export/columns';
 import { saveSettings, DEFAULT_EXPORT_COLUMNS } from '../../services/settings';
 import { go } from '../router';
@@ -31,7 +32,8 @@ export default function ExportScreen() {
   // v0.6: async function run(kind: 'csv' | 'xlsx' | 'zip') {
   // v0.14: async function run(kind: 'csv' | 'xlsx' | 'zip' | 'zoho') {
   // v0.15: async function run(kind: 'csv' | 'xlsx' | 'zip' | 'zoho' | 'zatt') {
-  async function run(kind: 'csv' | 'xlsx' | 'zip' | 'zoho' | 'zatt' | 'sum' | 'vcf') { // v0.23: summary and contacts
+  // v0.25: async function run(kind: 'csv' | 'xlsx' | 'zip' | 'zoho' | 'zatt' | 'sum' | 'vcf') { // v0.23: summary and contacts
+  async function run(kind: 'csv' | 'xlsx' | 'zip' | 'zoho' | 'zatt' | 'sum' | 'vcf' | 'png' | 'photos') { // v0.26: summary picture, card photos
     setBusy(kind); setMsg('');
     try {
       const leads = await pick();
@@ -40,7 +42,9 @@ export default function ExportScreen() {
       // v0.14: const f = kind === 'csv' ? await exportCsv(leads) : kind === 'xlsx' ? await exportXlsx(leads) : kind === 'zoho' ? await exportZohoCsv(leads) : await exportZip(leads, { includeVoice: voice });
       // v0.15: const f = kind === 'csv' ? ... : await exportZip(leads, { includeVoice: voice });
       const f = kind === 'csv' ? await exportCsv(leads) : kind === 'xlsx' ? await exportXlsx(leads) : kind === 'zoho' ? await exportZohoCsv(leads) : kind === 'zatt' ? await exportZohoAttachments(leads)
-        : kind === 'sum' ? await exportSummaryXlsx(leads, scope()) : kind === 'vcf' ? await exportVcf(leads) : await exportZip(leads, { includeVoice: voice });
+        : kind === 'sum' ? await exportSummaryXlsx(leads, scope()) : kind === 'vcf' ? await exportVcf(leads)
+        : kind === 'png' ? await exportSummaryPng(leads, scope()) : kind === 'photos' ? await exportCardPhotos(leads) : await exportZip(leads, { includeVoice: voice });
+      if ('count' in f && kind === 'photos' && !f.count) { setMsg('These leads have no card photos.'); return; } // v0.26
       await shareOrDownload(f.name, f.blob);
       setMsg(`Exported ${leads.length} leads as ${f.name}`);
     } catch (e) { setMsg('Export failed: ' + (e as Error).message); } finally { setBusy(''); }
@@ -83,11 +87,14 @@ export default function ExportScreen() {
       {/* v0.23: Card Scanner's summary and contacts file */}
       <div className="panel">
         <b>Summary and contacts</b>
-        <p className="muted small">The summary counts leads, unique contacts, companies, emails and phones, and splits them by quality, type, event, source, person and country. It is also a sheet in the Excel file and in the ZIP. The contacts file (.vcf) opens in the phone's Contacts, Outlook or Gmail.</p>
+        <p className="muted small">The summary counts leads, unique contacts, companies, emails and phones, and splits them by quality, type, event, source, person and country. It is also a sheet in the Excel file and in the ZIP. The contacts file (.vcf) opens in the phone's Contacts, Outlook or Gmail. The summary picture is for a chat or email; Card photos (ZIP) holds every card photo with a list of whose it is.</p>
         <div className="actions">
           <button className="btn" disabled={!!busy} onClick={() => run('sum')}>{busy === 'sum' ? 'Working…' : 'Summary (Excel)'}</button>
           <button className="btn" disabled={!!busy} onClick={() => void copySummary()}>{busy === 'copy' ? 'Working…' : 'Copy summary'}</button>
           <button className="btn" disabled={!!busy} onClick={() => run('vcf')}>{busy === 'vcf' ? 'Working…' : 'Contacts (.vcf)'}</button>
+          {/* v0.26: the summary as a picture, and every card photo in one ZIP (Card Scanner) */}
+          <button className="btn" disabled={!!busy} onClick={() => run('png')}>{busy === 'png' ? 'Working…' : 'Summary picture'}</button>
+          <button className="btn" disabled={!!busy} onClick={() => run('photos')}>{busy === 'photos' ? 'Working…' : 'Card photos (ZIP)'}</button>
         </div>
       </div>
       <div className="panel">

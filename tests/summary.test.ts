@@ -76,4 +76,29 @@ describe('export summary and contacts', () => {
     await wb.xlsx.load(await zip.file('leads.xlsx')!.async('arraybuffer'));
     expect(wb.worksheets.map((w: { name: string }) => w.name)).toContain('Summary');
   });
+
+  // v0.26
+  it('the summary picture shows the main numbers and the breakdowns', async () => {
+    const { d, leads } = await setup();
+    const { summaryPicture } = await import('../src/services/export/summaryImage');
+    const p = summaryPicture(await leadsSummary(leads, 'Expo week', d));
+    expect(p.scope).toBe('Expo week');
+    expect(p.tiles.map((t) => t.label)).toEqual(['Leads', 'Unique contacts', 'Unique companies', 'Need details']);
+    expect(p.tiles[0].value).toBe(4);
+    expect(p.sections.map((x) => x.name)).toContain('Quality');
+    expect(p.sections.every((x) => x.items.length <= 5)).toBe(true);
+  });
+
+  it('card photos ZIP holds every photo and a list of whose it is', async () => {
+    const { d, leads } = await setup();
+    const { exportCardPhotos } = await import('../src/services/export');
+    const f = await exportCardPhotos(leads, d);
+    expect(f.count).toBe(1);
+    const zip = await JSZip.loadAsync(await f.blob.arrayBuffer());
+    const photos = Object.keys(zip.files).filter((n) => n.startsWith('cards/') && !n.endsWith('/'));
+    expect(photos).toHaveLength(1);
+    const csv = await zip.file('photos.csv')!.async('string');
+    expect(csv).toContain('Ana Roy');
+    expect(csv).toContain(photos[0].slice(6));
+  });
 });

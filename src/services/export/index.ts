@@ -167,6 +167,41 @@ export async function exportVcf(leads: Lead[], d: LeadDB = db) {
 }
 export { summaryText } from './summary'; // v0.23
 
+/** v0.26: the summary as a picture to share (Card Scanner's summary image) */
+export async function exportSummaryPng(leads: Lead[], scope?: string, d: LeadDB = db) {
+  const { rows, base } = await prepare(leads, d);
+  const { summaryPng } = await import('./summaryImage');
+  return { name: `${base.replace(/^Leads_/, 'Summary_')}.png`, blob: await summaryPng(await summaryOf(rows, d, scope)) };
+}
+
+/**
+ * v0.26: every card photo of these leads in one ZIP, to keep or hand over (Card Scanner's photo backup).
+ * photos.csv inside lists each file with its lead, so the photos still make sense without the app.
+ */
+export async function exportCardPhotos(leads: Lead[], d: LeadDB = db) {
+  const { s, rows, base } = await prepare(leads, d);
+  const zip = new JSZip();
+  const q = (x: string) => (/[",\r\n]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x);
+  const lines = [['File', 'Lead ID', 'Full Name', 'Company', 'Card', 'Side', 'Scanned']];
+  let count = 0;
+  for (const r of rows) for (const c of r.cards) {
+    zip.file('cards/' + c.fileName, c.blob);
+    lines.push([c.fileName, r.lead.leadId, r.lead.fullName ?? '', r.lead.company ?? '', c.cardCode, c.side, new Date(c.createdAt).toISOString().replace('T', ' ').slice(0, 19)]);
+    count++;
+  }
+  zip.file('photos.csv', '\ufeff' + lines.map((l) => l.map(q).join(',')).join('\r\n'));
+  zip.file('README.txt', [
+    `Card photos exported ${new Date().toISOString()} by app v${APP_VERSION}`,
+    `Photos: ${count} from ${rows.filter((r) => r.cards.length).length} leads`,
+    '',
+    'Each photo name starts with its Lead ID; photos.csv lists every photo with the lead it belongs to.',
+    `Card naming pattern: ${s.fileNamePattern}  (C<n> = card number, F = front, B = back, O = other)`,
+    'The photos are the ones the app keeps (cut to the card, up to 1800 px), not the camera originals.'
+  ].join('\r\n'));
+  const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE', comment: `Business Card Scanner (BCS) v${APP_VERSION} · ${APP_COPYRIGHT}` });
+  return { name: `${base.replace(/^Leads_/, 'CardPhotos_')}.zip`, blob, count };
+}
+
 // v0.11: sharing and the version moved to small modules of their own, so screens that only share a file
 // do not load the spreadsheet and ZIP code when the app starts
 export { downloadBlob, shareOrDownload } from '../share';

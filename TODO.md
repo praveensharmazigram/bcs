@@ -2,7 +2,7 @@
 
 Requests waiting to be built, in the order they came in. Move an item to the README "What's new" list once it ships.
 
-## Planned (will do later) - status at v0.25, 2026-12-21
+## Planned (will do later) - status at v0.26, 2026-12-21
 One list of everything still open. Details are in the sections below. Nothing here is built until the owner says.
 
 | # | Item | Status | Section below |
@@ -11,7 +11,7 @@ One list of everything still open. Details are in the sections below. Nothing he
 | 2 | Hybrid reader: card text to a small offline language model with the Card Scanner rules (about 1 GB) | Will do later | v0.17 |
 | 3 | "Max" reading: bigger vision model as an optional download for strong phones | Will do later | v0.17 |
 | 4 | Weak spots: job titles, company, city, event badges done v0.21; still open: two people on one card, blurry or dark photos | Partly done | v0.17 |
-| 5 | All Card Scanner features in BCS (Zoho Cliq zip flow, master files, summary) | In progress: summary, contacts file, master columns done v0.23; several people per photo done v0.24; source type and confidence done v0.25; next: summary picture, backup ZIP of original photos | Merge Card Scanner |
+| 5 | All Card Scanner features in BCS (Zoho Cliq zip flow, master files, summary) | In progress: summary, contacts file, master columns done v0.23; several people per photo done v0.24; source type and confidence done v0.25; summary picture and card photos ZIP done v0.26 | Merge Card Scanner |
 | 6 | Image Sorter features as options (app-wide and per user) | Planned | Merge Card Scanner |
 | 7 | End result into Zoho CRM Leads module | Planned | Merge Card Scanner |
 | 8 | Online when available (better reading), offline always | Planned | Merge Card Scanner |
@@ -23,6 +23,10 @@ One list of everything still open. Details are in the sections below. Nothing he
 | 14 | Setup: one section for About and Help | Done v0.20 | Setup layout |
 | 15 | Setup: all sections visible (last 3 are collapsed now) | Done v0.20 | Setup layout |
 | 16 | Nova: slightly stronger shadow | Done v0.20 | Setup layout |
+
+## v0.26 (2026-12-21) - Card Scanner merge, part 4: summary picture and card photos
+- [x] Summary picture: the main numbers and the top values of each breakdown as one PNG in the app's colours, to share in a chat or mail (Export, and Reports > Share summary as picture).
+- [x] Card photos (ZIP): every card photo of the picked leads, with photos.csv saying whose each photo is (Export).
 
 ## v0.25 (2026-12-21) - Card Scanner merge, part 3: source type and confidence
 - [x] Each scan is marked Card, Event Badge (a role like Delegate or Visitor is printed) or Handwritten (the handwriting reader was needed).
