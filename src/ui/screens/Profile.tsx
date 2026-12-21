@@ -30,7 +30,9 @@ export function PhotoPicker({ s, onChange }: { s: Settings; onChange: (photo?: s
   return (
     <div className="photo-pick">
       <label className="photo-btn" aria-label={s.userPhoto ? 'Change profile photo' : 'Add profile photo (optional)'}>
-        <Avatar id={s.deviceCode} name={s.userName || s.deviceName} size={60} photo={s.userPhoto} />
+        {/* v0.32: <Avatar id={s.deviceCode} name={s.userName || s.deviceName} size={60} photo={s.userPhoto} /> */}
+        {/* v0.33: round, like a usual profile photo; a person shape until there is a photo or a name */}
+        {s.userPhoto || (s.userName || s.deviceName)?.trim() ? <Avatar id={s.deviceCode} name={s.userName || s.deviceName} size={60} photo={s.userPhoto} /> : <span className="avatar photo-empty" style={{ width: 60, height: 60 }}><Icon name="person" size={28} /></span>}
         <span className="photo-badge" aria-hidden="true">{busy ? '…' : <Icon name="camera" size={13} />}</span>
         <input type="file" accept="image/*" hidden onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} />
       </label>

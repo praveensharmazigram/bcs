@@ -35,22 +35,26 @@ export default function Welcome({ s }: { s: Settings | null }) {
         {/* v0.32: <span className="install-logo welcome-logo" aria-hidden="true">B</span> */}
         {/* v0.32: <h1>Welcome to BCS</h1> */}
         {/* v0.32: <p className="muted">Tell us who you are. Your name goes on every lead you add or change, so your team can see who did what.</p> */}
-        {/* v0.33: logo, title and the optional photo on one row, a shorter line under it, so the screen fits a phone without scrolling */}
+        {/* v0.33: logo and title on one row, a shorter line under it, so the screen fits a phone without scrolling */}
         <div className="welcome-head">
           <span className="install-logo welcome-logo" aria-hidden="true">B</span>
           <h1 className="grow">Welcome to BCS</h1>
+        </div>
+        <p className="muted small">Your name goes on every lead you add, so your team sees who did what.</p>
+        {/* v0.33: the optional photo sits before the Name box, on the same row (owner) */}
+        <div className="welcome-namerow">
           {/* v0.20: optional profile photo, same picker as Setup › Profile */}
           <div className="welcome-photo">
             <PhotoPicker s={{ ...(s ?? {}), userName: name, userPhoto: photo } as Settings} onChange={setPhoto} />
-            <small className="muted">Photo · optional</small>
+            {/* v0.32: <small className="muted">Photo · optional</small> */}
+            <small className="muted">{photo ? 'Your photo' : 'Add photo'}</small>
           </div>
-        </div>
-        <p className="muted small">Your name goes on every lead you add, so your team sees who did what.</p>
-        <label className="field"><span>Name <small>· required</small></span>
+        <label className="field grow"><span>Name <small>· required</small></span>
           {/* v0.32: <input autoFocus ...> opened the phone keyboard at once and hid half the screen */}
           <input autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={tried && !!nameErr} />
           {tried && nameErr && <small className="field-err">{nameErr}</small>}
         </label>
+        </div>
         <label className="field"><span>Email <small>· required</small></span>
           <input type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={tried && !!emailErr} />
           {tried && emailErr && <small className="field-err">{emailErr}</small>}

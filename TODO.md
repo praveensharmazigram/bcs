@@ -2,13 +2,13 @@
 
 Requests waiting to be built, in the order they came in. Move an item to the README "What's new" list once it ships.
 
-## Start here next time (paused 2026-12-21 at v0.33)
+## Start here next time (paused 2026-12-21 at v0.34)
 - Everything built so far is pushed and live. Nothing is half-done.
 - Next: **P1 app performance**. Measure on a low-end Android phone first (app start, camera open, photo to lead, list scrolling, export), then fix the slowest step.
 - After that: card reading closer to Claude vision (94% now). Rules come only from the card itself, never fixed card details.
 - Reading bench: dev server, then /bench/index.html (add ?degrade=blur or ?degrade=dark); offline re-score: npx vitest run bench/offline.test.ts.
 
-## Planned (will do later) - status at v0.33, 2026-12-21
+## Planned (will do later) - status at v0.34, 2026-12-21
 One list of everything still open. Details are in the sections below. Nothing here is built until the owner says.
 
 | # | Item | Status | Section below |
@@ -30,6 +30,10 @@ One list of everything still open. Details are in the sections below. Nothing he
 | 14 | Setup: one section for About and Help | Done v0.20 | Setup layout |
 | 15 | Setup: all sections visible (last 3 are collapsed now) | Done v0.20 | Setup layout |
 | 16 | Nova: slightly stronger shadow | Done v0.20 | Setup layout |
+
+## v0.34 (2026-12-21) - Profile photo in the usual style
+- [x] Welcome: the optional photo sits before the Name box on the same row (owner).
+- [x] Profile photo picker (Welcome and Setup › Profile) is round with a camera badge, shows a person shape until there is a photo or a name, then the initials; label Add photo. Lead avatars stay rounded squares.
 
 ## v0.33 (2026-12-21) - Welcome fits one screen, install offer comes back
 - [x] First-run Welcome (name, email, install) fits one phone screen with no scrolling, even on a small 320 x 568 phone: slim install panel, logo, title and photo on one row, shorter text, keyboard no longer opens by itself.

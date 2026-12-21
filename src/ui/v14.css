@@ -493,9 +493,9 @@ input,select,textarea{min-width:0;max-width:100%}
 .welcome-head{display:flex;align-items:center;gap:10px}
 .welcome-head .welcome-logo{width:40px;height:40px;font-size:20px;flex:none}
 .welcome-card h1.grow{margin:0;font-size:1.35rem;line-height:1.2}
-.welcome-head .welcome-photo{margin:0;flex:none}
-.welcome-head .welcome-photo .avatar,.welcome-head .welcome-photo img{width:48px!important;height:48px!important}
-.welcome-head .welcome-photo small{font-size:.68rem;white-space:nowrap}
+/* v0.33: .welcome-head .welcome-photo{margin:0;flex:none} */
+/* v0.33: .welcome-head .welcome-photo .avatar,.welcome-head .welcome-photo img{width:48px!important;height:48px!important} */
+/* v0.33: .welcome-head .welcome-photo small{font-size:.68rem;white-space:nowrap} */
 .welcome-card > p.small{margin:8px 0 10px}
 .welcome-card .field{margin-bottom:10px}
 .welcome-install .install-card{margin:0;padding:10px 12px}
@@ -504,3 +504,16 @@ input,select,textarea{min-width:0;max-width:100%}
 .welcome-install .install-card p.small{margin:6px 0 0;font-size:.8rem}
 .welcome-install .install-card .btn{margin-top:8px;min-height:40px}
 .welcome-install .steps-ios{margin:6px 0 0;font-size:.8rem}
+
+/* v0.33: photo before the Name box on one row */
+.welcome-namerow{display:flex;align-items:flex-start;gap:12px}
+.welcome-namerow .welcome-photo{margin:0;gap:2px;flex:none}
+.welcome-namerow .welcome-photo .avatar,.welcome-namerow .welcome-photo img{width:52px!important;height:52px!important}
+.welcome-namerow .welcome-photo small{font-size:.66rem;white-space:nowrap}
+.welcome-namerow .field{min-width:0}
+
+/* v0.33: the profile photo picker is round, like a usual profile photo (lead avatars stay rounded squares) */
+.photo-btn,.photo-btn .avatar{border-radius:50%}
+/* v0.33: .photo-empty{background:rgba(var(--a-rgb),.12);color:var(--accent);border:1.5px dashed rgba(var(--a-rgb),.5)} */
+:root .photo-btn .avatar.photo-empty{background:rgba(var(--a-rgb),.12);color:var(--accent);border:1.5px dashed rgba(var(--a-rgb),.55)}
+.photo-badge{right:-2px;bottom:-2px}
