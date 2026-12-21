@@ -32,16 +32,23 @@ export default function Welcome({ s }: { s: Settings | null }) {
       {/* v0.15: the same install panel as Home, on top, so the app can be installed before first use (outside the form so its buttons do not submit it) */}
       <div className="welcome-install"><InstallCard /></div>
       <form className="screen welcome-card" onSubmit={start} noValidate>
-        <span className="install-logo welcome-logo" aria-hidden="true">B</span>
-        <h1>Welcome to BCS</h1>
-        <p className="muted">Tell us who you are. Your name goes on every lead you add or change, so your team can see who did what.</p>
-        {/* v0.20: optional profile photo, same picker as Setup › Profile */}
-        <div className="welcome-photo">
-          <PhotoPicker s={{ ...(s ?? {}), userName: name, userPhoto: photo } as Settings} onChange={setPhoto} />
-          <small className="muted">Photo · optional</small>
+        {/* v0.32: <span className="install-logo welcome-logo" aria-hidden="true">B</span> */}
+        {/* v0.32: <h1>Welcome to BCS</h1> */}
+        {/* v0.32: <p className="muted">Tell us who you are. Your name goes on every lead you add or change, so your team can see who did what.</p> */}
+        {/* v0.33: logo, title and the optional photo on one row, a shorter line under it, so the screen fits a phone without scrolling */}
+        <div className="welcome-head">
+          <span className="install-logo welcome-logo" aria-hidden="true">B</span>
+          <h1 className="grow">Welcome to BCS</h1>
+          {/* v0.20: optional profile photo, same picker as Setup › Profile */}
+          <div className="welcome-photo">
+            <PhotoPicker s={{ ...(s ?? {}), userName: name, userPhoto: photo } as Settings} onChange={setPhoto} />
+            <small className="muted">Photo · optional</small>
+          </div>
         </div>
+        <p className="muted small">Your name goes on every lead you add, so your team sees who did what.</p>
         <label className="field"><span>Name <small>· required</small></span>
-          <input autoFocus autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={tried && !!nameErr} />
+          {/* v0.32: <input autoFocus ...> opened the phone keyboard at once and hid half the screen */}
+          <input autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={tried && !!nameErr} />
           {tried && nameErr && <small className="field-err">{nameErr}</small>}
         </label>
         <label className="field"><span>Email <small>· required</small></span>
@@ -49,7 +56,8 @@ export default function Welcome({ s }: { s: Settings | null }) {
           {tried && emailErr && <small className="field-err">{emailErr}</small>}
         </label>
         <button className="btn primary wide" type="submit">Continue</button>
-        <p className="small muted">Stays on this phone. You can change it later in Setup › Profile.</p>
+        {/* v0.32: <p className="small muted">Stays on this phone. You can change it later in Setup › Profile.</p> */}
+        <p className="small muted">Stays on this phone. Change it later in Setup › Profile.</p>
       </form>
     </div>
   );

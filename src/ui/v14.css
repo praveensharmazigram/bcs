@@ -485,3 +485,22 @@ input,select,textarea{min-width:0;max-width:100%}
 
 /* v0.28: WorkDrive folder name with its Copy button */
 .wd-folder{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 12px;margin:8px 0;border:1px dashed var(--line);border-radius:12px;word-break:break-all}
+
+/* v0.33: Welcome fits one phone screen: slim install panel, logo + title + photo on one row, tighter spacing */
+.welcome{justify-content:flex-start;padding:12px;gap:10px}
+@media (min-height:760px){.welcome{justify-content:center}}
+.welcome-card{padding:16px}
+.welcome-head{display:flex;align-items:center;gap:10px}
+.welcome-head .welcome-logo{width:40px;height:40px;font-size:20px;flex:none}
+.welcome-card h1.grow{margin:0;font-size:1.35rem;line-height:1.2}
+.welcome-head .welcome-photo{margin:0;flex:none}
+.welcome-head .welcome-photo .avatar,.welcome-head .welcome-photo img{width:48px!important;height:48px!important}
+.welcome-head .welcome-photo small{font-size:.68rem;white-space:nowrap}
+.welcome-card > p.small{margin:8px 0 10px}
+.welcome-card .field{margin-bottom:10px}
+.welcome-install .install-card{margin:0;padding:10px 12px}
+.welcome-install .install-head .install-logo{width:32px;height:32px;font-size:16px}
+.welcome-install .install-head small{display:none}
+.welcome-install .install-card p.small{margin:6px 0 0;font-size:.8rem}
+.welcome-install .install-card .btn{margin-top:8px;min-height:40px}
+.welcome-install .steps-ios{margin:6px 0 0;font-size:.8rem}

@@ -31,10 +31,13 @@ const inFrame = (() => { try { return window.self !== window.top; } catch { retu
 
 export function InstallCard({ full }: { full?: boolean }) {
   const st = useInstall();
-  const [later, setLater] = useState(() => { try { return sessionStorage.getItem('bcs.installLater') === '1'; } catch { return false; } });
+  // v0.32: const [later, setLater] = useState(() => { try { return sessionStorage.getItem('bcs.installLater') === '1'; } catch { return false; } });
+  // v0.33: × hides the panel only until the page is opened or refreshed again, so the install offer comes back
+  const [later, setLater] = useState(false);
   if (st.standalone) return full ? <p className="ok-line"><Icon name="check" size={16} /> BCS is running as an installed app on this device.</p> : null;
   if (!full && later) return null;
-  const hide = () => { setLater(true); try { sessionStorage.setItem('bcs.installLater', '1'); } catch { /* blocked */ } };
+  // v0.32: const hide = () => { setLater(true); try { sessionStorage.setItem('bcs.installLater', '1'); } catch { /* blocked */ } };
+  const hide = () => setLater(true);
   let body;
   // v0.29: if (st.installed) body = <p className="small">BCS is already installed on this device. Open it from your home screen or app list; ...</p>;
   // v0.30: only "looks" installed (remembered from before): it may have been removed, so say how to install again
