@@ -4,7 +4,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/schema';
 // v0.6: import { exportCsv, exportXlsx, exportZip, shareOrDownload } from '../../services/export';
 // v0.14: import { exportCsv, exportXlsx, exportZip, exportZohoCsv, shareOrDownload } from '../../services/export';
-import { exportCsv, exportXlsx, exportZip, exportZohoCsv, exportZohoAttachments, shareOrDownload } from '../../services/export';
+// v0.15: import { exportCsv, exportXlsx, exportZip, exportZohoCsv, exportZohoAttachments, shareOrDownload } from '../../services/export';
+import { exportCsv, exportXlsx, exportZip, exportZohoCsv, exportZohoAttachments, exportSummaryXlsx, exportVcf, leadsSummary, summaryText, shareOrDownload } from '../../services/export';
 import { BUILTIN_COLS } from '../../services/export/columns';
 import { saveSettings, DEFAULT_EXPORT_COLUMNS } from '../../services/settings';
 import { go } from '../router';
@@ -29,17 +30,31 @@ export default function ExportScreen() {
   }
   // v0.6: async function run(kind: 'csv' | 'xlsx' | 'zip') {
   // v0.14: async function run(kind: 'csv' | 'xlsx' | 'zip' | 'zoho') {
-  async function run(kind: 'csv' | 'xlsx' | 'zip' | 'zoho' | 'zatt') {
+  // v0.15: async function run(kind: 'csv' | 'xlsx' | 'zip' | 'zoho' | 'zatt') {
+  async function run(kind: 'csv' | 'xlsx' | 'zip' | 'zoho' | 'zatt' | 'sum' | 'vcf') { // v0.23: summary and contacts
     setBusy(kind); setMsg('');
     try {
       const leads = await pick();
       if (!leads.length) { setMsg('No leads match these filters.'); return; }
       // v0.6: const f = kind === 'csv' ? await exportCsv(leads) : kind === 'xlsx' ? await exportXlsx(leads) : await exportZip(leads, { includeVoice: voice });
       // v0.14: const f = kind === 'csv' ? await exportCsv(leads) : kind === 'xlsx' ? await exportXlsx(leads) : kind === 'zoho' ? await exportZohoCsv(leads) : await exportZip(leads, { includeVoice: voice });
-      const f = kind === 'csv' ? await exportCsv(leads) : kind === 'xlsx' ? await exportXlsx(leads) : kind === 'zoho' ? await exportZohoCsv(leads) : kind === 'zatt' ? await exportZohoAttachments(leads) : await exportZip(leads, { includeVoice: voice });
+      // v0.15: const f = kind === 'csv' ? ... : await exportZip(leads, { includeVoice: voice });
+      const f = kind === 'csv' ? await exportCsv(leads) : kind === 'xlsx' ? await exportXlsx(leads) : kind === 'zoho' ? await exportZohoCsv(leads) : kind === 'zatt' ? await exportZohoAttachments(leads)
+        : kind === 'sum' ? await exportSummaryXlsx(leads, scope()) : kind === 'vcf' ? await exportVcf(leads) : await exportZip(leads, { includeVoice: voice });
       await shareOrDownload(f.name, f.blob);
       setMsg(`Exported ${leads.length} leads as ${f.name}`);
     } catch (e) { setMsg('Export failed: ' + (e as Error).message); } finally { setBusy(''); }
+  }
+  // v0.23: what the filters picked, written at the top of the summary
+  const scope = () => [event || 'All events', from || to ? `${from || '…'} to ${to || '…'}` : 'all dates'].join(' · ');
+  async function copySummary() {
+    setBusy('copy'); setMsg('');
+    try {
+      const leads = await pick();
+      if (!leads.length) { setMsg('No leads match these filters.'); return; }
+      await navigator.clipboard.writeText(summaryText(await leadsSummary(leads, scope())));
+      setMsg(`Summary of ${leads.length} leads copied. Paste it into a chat or email.`);
+    } catch (e) { setMsg('Could not copy: ' + (e as Error).message); } finally { setBusy(''); }
   }
   const move = (i: number, d: number) => {
     const c = [...cols]; const j = i + d; if (j < 0 || j >= c.length) return;
@@ -65,6 +80,16 @@ export default function ExportScreen() {
         <button className="btn primary" disabled={!!busy} onClick={() => run('zip')}>{busy === 'zip' ? 'Working…' : 'ZIP with cards'}</button>
       </div>
       {msg && <p className="muted">{msg}</p>}
+      {/* v0.23: Card Scanner's summary and contacts file */}
+      <div className="panel">
+        <b>Summary and contacts</b>
+        <p className="muted small">The summary counts leads, unique contacts, companies, emails and phones, and splits them by quality, type, event, source, person and country. It is also a sheet in the Excel file and in the ZIP. The contacts file (.vcf) opens in the phone's Contacts, Outlook or Gmail.</p>
+        <div className="actions">
+          <button className="btn" disabled={!!busy} onClick={() => run('sum')}>{busy === 'sum' ? 'Working…' : 'Summary (Excel)'}</button>
+          <button className="btn" disabled={!!busy} onClick={() => void copySummary()}>{busy === 'copy' ? 'Working…' : 'Copy summary'}</button>
+          <button className="btn" disabled={!!busy} onClick={() => run('vcf')}>{busy === 'vcf' ? 'Working…' : 'Contacts (.vcf)'}</button>
+        </div>
+      </div>
       <div className="panel">
         <b>Zoho CRM</b>
         {/* v0.14: <p className="muted small">A CSV whose column names match the Zoho CRM Leads module, for Leads &gt; Import. Notes and the summary go into Description; Lead ID, Lead Quality and your custom fields follow at the end to map or skip. It uses the filters above, not the column list below.</p> */}

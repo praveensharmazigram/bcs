@@ -13,7 +13,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/schema';
 import type { Lead } from '../../db/types';
 import { go } from '../router';
-import { exportCsv, exportXlsx } from '../../services/export';
+// v0.14: import { exportCsv, exportXlsx } from '../../services/export';
+import { exportCsv, exportXlsx, exportSummaryXlsx, exportVcf, leadsSummary, summaryText } from '../../services/export'; // v0.23
 import { downloadBlob } from '../../services/share';
 import { followUps, type FollowUpDue } from '../../services/alerts';
 import { FIELD_LABELS } from '../../services/missing';
@@ -187,6 +188,17 @@ export default function Reports() {
     downloadBlob(f.name, f.blob);
     toast({ tone: 'ok', text: `${leads.length} leads saved as ${kind.toUpperCase()}.` });
   }
+  // v0.23: Card Scanner's summary file, summary text and contacts file for the leads in this report
+  const scopeText = [period === 'all' ? 'All time' : `Last ${period} days`, event || 'All events', mate || 'Everyone'].join(' · ');
+  async function moreExport(kind: 'sum' | 'copy' | 'vcf') {
+    if (!leads.length) return;
+    try {
+      if (kind === 'copy') { await navigator.clipboard.writeText(summaryText(await leadsSummary(leads, scopeText))); toast({ tone: 'ok', text: 'Summary copied. Paste it into a chat or email.' }); return; }
+      const f = kind === 'sum' ? await exportSummaryXlsx(leads, scopeText) : await exportVcf(leads);
+      downloadBlob(f.name, f.blob);
+      toast({ tone: 'ok', text: kind === 'sum' ? 'Summary saved as Excel.' : 'Contacts file saved.' });
+    } catch (e) { toast({ tone: 'warn', text: 'Could not do that: ' + (e as Error).message }); }
+  }
   const pick = (prefix: string) => (b: Bar) => { if (!b.label.startsWith('Other (') && b.label !== 'Not set') go('leads/' + prefix + encodeURIComponent(b.label)); };
   const delta = period === 'all' ? null : total - prev;
 
@@ -236,6 +248,10 @@ export default function Reports() {
           <button className="btn wide" onClick={() => void exportReport()}>Save this report (CSV)</button>
           <button className="btn wide" disabled={!total} onClick={() => void exportLeads('xlsx')}>Save these {total} leads (Excel)</button>
           <button className="btn wide" disabled={!total} onClick={() => void exportLeads('csv')}>Save these {total} leads (CSV)</button>
+          {/* v0.23 */}
+          <button className="btn wide" disabled={!total} onClick={() => void moreExport('sum')}>Summary (Excel)</button>
+          <button className="btn wide" disabled={!total} onClick={() => void moreExport('copy')}>Copy summary as text</button>
+          <button className="btn wide" disabled={!total} onClick={() => void moreExport('vcf')}>Contacts file (.vcf)</button>
         </div>
       </section>
     </div>

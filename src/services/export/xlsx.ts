@@ -2,12 +2,14 @@
 import { APP_VERSION, APP_COPYRIGHT } from '../../version';
 import type { Col, Row } from './columns';
 import type { DuplicateLog, Picklist } from '../../db/types';
+import { summaryRows, type Summary } from './summary'; // v0.23
 
 const QUALITY_FILL: Record<string, string> = { hot: 'FFFECACA', warm: 'FFFEF3C7', cold: 'FFDBEAFE' };
 
 /** Formatted workbook: Leads, Notes, Duplicates, Fields. Returns an ArrayBuffer. */
 export async function toXlsx(
-  cols: Col[], rows: Row[], opts: { picklists: Picklist[]; dupLog: DuplicateLog[]; orgName?: string }
+  // v0.14: cols: Col[], rows: Row[], opts: { picklists: Picklist[]; dupLog: DuplicateLog[]; orgName?: string }
+  cols: Col[], rows: Row[], opts: { picklists: Picklist[]; dupLog: DuplicateLog[]; orgName?: string; summary?: Summary } // v0.23: summary sheet
 ): Promise<ArrayBuffer> {
   const mod: any = await import('exceljs');
   const ExcelJS = mod.default ?? mod;
@@ -71,10 +73,39 @@ export async function toXlsx(
   dup.getRow(1).font = { bold: true };
   opts.dupLog.forEach((x) => dup.addRow({ a: x.leadIdA, b: x.leadIdB, t: x.matchType, s: Math.round(x.score * 100) / 100, act: x.action, by: x.by, at: new Date(x.at).toISOString().slice(0, 19).replace('T', ' ') }));
 
+  if (opts.summary) addSummarySheet(wb, opts.summary); // v0.23
+
   const f = wb.addWorksheet('Fields');
   f.columns = [{ header: 'Column', key: 'h', width: 24 }, { header: 'Key', key: 'k', width: 24 }];
   f.getRow(1).font = { bold: true };
   cols.forEach((c) => f.addRow({ h: c.header, k: c.key }));
 
+  return wb.xlsx.writeBuffer();
+}
+
+/** v0.23: a Summary sheet: title, scope and time, then Section | Metric | Value | Share (no filter, it is a report) */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function addSummarySheet(wb: any, s: Summary) {
+  const ws = wb.addWorksheet('Summary');
+  ws.columns = [{ width: 24 }, { width: 38 }, { width: 10 }, { width: 10 }];
+  ws.addRow(['Business Card Scanner (BCS) summary']).font = { bold: true, size: 14 };
+  ws.addRow([s.scope + ' · ' + new Date(s.at).toLocaleString()]).font = { color: { argb: 'FF6B7280' } };
+  ws.addRow([]);
+  const head = ws.addRow(['Section', 'Metric', 'Value', 'Share']);
+  head.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+  head.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1F2937' } };
+  for (const r of summaryRows(s)) { const row = ws.addRow(r); if (r[0]) row.getCell(1).font = { bold: true }; row.getCell(3).alignment = { horizontal: 'right' }; row.getCell(4).alignment = { horizontal: 'right' }; }
+}
+
+/** v0.23: the summary as an Excel file of its own */
+export async function toSummaryXlsx(s: Summary, orgName?: string): Promise<ArrayBuffer> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const mod: any = await import('exceljs');
+  const ExcelJS = mod.default ?? mod;
+  const wb = new ExcelJS.Workbook();
+  wb.creator = orgName || 'Business Card Scanner (BCS)';
+  wb.description = `Made with Business Card Scanner (BCS) v${APP_VERSION} · ${APP_COPYRIGHT}`;
+  wb.created = new Date();
+  addSummarySheet(wb, s);
   return wb.xlsx.writeBuffer();
 }

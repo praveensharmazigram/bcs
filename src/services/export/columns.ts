@@ -44,7 +44,14 @@ export const BUILTIN_COLS: Record<string, Omit<Col, 'key'>> = {
   updatedAt: { header: 'Updated At', width: 20, kind: 'date', get: (r) => iso(r.lead.updatedAt) },
   // v0.11: who changed the lead last (from the Profile name of that phone)
   updatedBy: { header: 'Updated By', get: (r) => r.lead.updatedBy },
-  duplicateOf: { header: 'Duplicate Of', width: 24, get: (r) => r.lead.duplicateOf ?? '' }
+  duplicateOf: { header: 'Duplicate Of', width: 24, get: (r) => r.lead.duplicateOf ?? '' },
+  // v0.23: Card Scanner master-file columns this app has the data for (pick them in Export › Columns)
+  department: { header: 'Department', get: (r) => r.lead.department ?? '' },
+  address: { header: 'Address', width: 40, get: (r) => [r.lead.address?.line1, r.lead.address?.line2].filter(Boolean).join(', ') },
+  postalCode: { header: 'Postal Code', get: (r) => r.lead.address?.postalCode ?? '' },
+  checks: { header: 'Checks', width: 40, get: (r) => (r.lead.checks ?? []).join('; ') },
+  needsReview: { header: 'Need Review', get: (r) => (r.lead.checks?.length || r.lead.missingFields.length ? 'Yes' : 'No') },
+  handwritten: { header: 'Handwritten Note', width: 40, get: (r) => r.notes.filter((n) => n.kind === 'handwritten').map((n) => n.text).join(' | ') }
 };
 
 /** Resolve the configured column list. '*custom' expands to all custom fields in exportOrder. */
