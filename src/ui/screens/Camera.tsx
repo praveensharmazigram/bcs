@@ -38,6 +38,8 @@ export default function Camera({ initialMode }: { initialMode?: string }) {
   const [torchOk, setTorchOk] = useState(false);
   const [err, setErr] = useState('');
   const [flash, setFlash] = useState(false);
+  const [camMsg, setCamMsg] = useState(''); // v0.36: a short message instead of a silent tap (camera paused, photo not saved)
+  const [camKey, setCamKey] = useState(0); // v0.36: bump to start the camera again
   const [shots, setShots] = useState(0);
   const [lastCode, setLastCode] = useState<{ text: string; format: string; contact: boolean } | null>(null);
   const waiting = useLiveQuery(() => db.drafts.where('status').anyOf('queued', 'processing').count(), [], 0);
@@ -65,6 +67,19 @@ export default function Camera({ initialMode }: { initialMode?: string }) {
       }
     })();
     return () => { stopped = true; streamRef.current?.getTracks().forEach((t) => t.stop()); };
+  // v0.29: }, []);
+  }, [camKey]); // v0.36: also restarts when the camera feed was lost
+
+  // v0.36: phones pause or end the camera feed after a pop-up, the voice recorder or switching apps; start it again on return
+  useEffect(() => {
+    const back = () => {
+      if (document.visibilityState !== 'visible') return;
+      const tr = streamRef.current?.getVideoTracks()[0];
+      if (!tr || tr.readyState === 'ended') setCamKey((k) => k + 1);
+      else void videoRef.current?.play().catch(() => undefined);
+    };
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
   }, []);
 
   useEffect(() => {
@@ -89,11 +104,19 @@ export default function Camera({ initialMode }: { initialMode?: string }) {
   async function handle(blob: Blob, auto = false) {
     setFlash(true); setTimeout(() => setFlash(false), 150);
     navigator.vibrate?.(30);
-    const warn = await photoProblems(blob);
+    // v0.35: const warn = await photoProblems(blob);
+    const warn = await photoProblems(blob).catch(() => [] as string[]); // v0.36: a failed check never blocks the photo
     setPreview({ blob, url: URL.createObjectURL(blob), warn, auto });
   }
   function closePreview() { setPreview((p) => { if (p) URL.revokeObjectURL(p.url); return null; }); }
-  async function usePhoto() { const p = preview; closePreview(); if (p) await accept(p.blob); }
+  // v0.35: async function usePhoto() { const p = preview; closePreview(); if (p) await accept(p.blob); }
+  // v0.36: say so when the photo could not be saved, instead of nothing happening
+  async function usePhoto() {
+    const p = preview; closePreview();
+    if (!p) return;
+    try { await accept(p.blob); setCamMsg(''); }
+    catch (e) { setCamMsg('The photo could not be saved (' + ((e as Error).message || 'error') + '). Try again, or pick it from Gallery.'); }
+  }
   useEffect(() => {
     if (!preview?.auto || preview.warn.length) return;
     const id = window.setTimeout(() => void usePhoto(), 1400);
@@ -114,7 +137,16 @@ export default function Camera({ initialMode }: { initialMode?: string }) {
   }
 
   // v0.15a: async function shoot() { const b = await grab(); if (b) await handle(b); }
-  async function shoot(auto = false) { const b = await grab(); if (b) await handle(b, auto); }
+  // v0.35: async function shoot(auto = false) { const b = await grab(); if (b) await handle(b, auto); }
+  // v0.36: no picture means the camera feed stopped: start it again and say so, instead of ignoring the tap
+  async function shoot(auto = false) {
+    let b = await grab();
+    if (!b) { await videoRef.current?.play().catch(() => undefined); b = await grab(); }
+    if (b) { setCamMsg(''); await handle(b, auto); return; }
+    if (auto) return;
+    setCamKey((k) => k + 1);
+    setCamMsg('The camera was paused. It is starting again; tap the button once more.');
+  }
 
   /** v0.9 preview: the page cannot open the camera, so a sample card or code stands in for the photo. */
   async function demoShot() {
@@ -277,6 +309,8 @@ export default function Camera({ initialMode }: { initialMode?: string }) {
       </div>
       <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { void pickFiles(e.target.files); e.target.value = ''; }} />
       {/* v0.15: a card that could not be read after the shot */}
+      {/* v0.36 */}
+      {camMsg && <p className="cam-hint" role="alert" onClick={() => setCamMsg('')}>{camMsg}</p>}
       {unread > 0 && <button className="cam-unread" onClick={() => go('review')}>⚠ {unread} card{unread > 1 ? 's' : ''} could not be read or need{unread > 1 ? '' : 's'} a check · open Review</button>}
       {preview && (
         <div className="cam-preview">

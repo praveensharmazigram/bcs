@@ -60,13 +60,23 @@ export default function FollowUpSheet({ draftId, batch, onClose }: { draftId: st
 
   const pick = (k: 'quality' | 'type', v: string) => { const nv = f[k] === v ? undefined : v; setF((x) => ({ ...x, [k]: nv })); void write({ [k]: nv }); };
 
+  // v0.35: async function finish() { await flushNote(); ...saveFollowUp(...); followOpen(...); onClose(); }
+  // v0.36: Done always closes. The card and each answer were saved already; a failed last save only loses the
+  // "left out" reminder list, so it must never keep the sheet stuck open.
+  const closing = useRef(false);
   async function finish() {
-    await flushNote();
-    const d = (await db.drafts.get(draftId)) ?? (await db.drafts.where('parentId').equals(draftId).first());
-    const latest = { ...(d?.followUp ?? {}), note: noteRef.current };
-    await saveFollowUp(draftId, { skipped: skippedItems(latest, d ? draftVoice(d).length : 0), doneAt: Date.now() });
-    followOpen(draftId, false); void autoSaveReady(); // v0.15: now the scan can become a lead
-    onClose();
+    if (closing.current) return;
+    closing.current = true;
+    try {
+      await flushNote();
+      const d = (await db.drafts.get(draftId)) ?? (await db.drafts.where('parentId').equals(draftId).first());
+      const latest = { ...(d?.followUp ?? {}), note: noteRef.current };
+      await saveFollowUp(draftId, { skipped: skippedItems(latest, d ? draftVoice(d).length : 0), doneAt: Date.now() });
+    } catch { /* kept: everything else was saved as it was given */ }
+    finally {
+      followOpen(draftId, false); void autoSaveReady(); // v0.15: now the scan can become a lead
+      onClose();
+    }
   }
 
   const voices = draft ? (draft.voice ?? []).length : 0;
