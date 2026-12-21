@@ -61,6 +61,21 @@ export function scoreCard(truth: TruthContact[], f: Partial<Lead>): FieldScores 
   return best;
 }
 
+/**
+ * v0.24: several leads from one photo: each person in the answer key is scored against the lead that fits them best,
+ * and the field scores are averaged over the people. Whether the number of leads is right is scored apart.
+ */
+export function scoreCardMulti(truth: TruthContact[], leads: Partial<Lead>[]): FieldScores {
+  if (!leads.length) return scoreCard(truth, {});
+  const per = truth.map((t) => leads.map((f) => scoreContact(t, f)).sort((a, b) => total(b) - total(a))[0]);
+  const out: FieldScores = {};
+  for (const k of BENCH_FIELDS) {
+    const vals = per.map((s) => s[k]).filter((v): v is number => v !== undefined);
+    if (vals.length) out[k] = vals.reduce((a, b) => a + b, 0) / vals.length;
+  }
+  return out;
+}
+
 /** percentage per field and overall, over all cards */
 export function summarize(all: FieldScores[]): { overall: number; byField: Record<string, { pct: number; n: number }> } {
   const byField: Record<string, { pct: number; n: number }> = {};

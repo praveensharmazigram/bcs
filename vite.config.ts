@@ -85,7 +85,8 @@ const benchSave = {
       req.on('end', () => {
         const dir = join(fileURLToPath(new URL('.', import.meta.url)), 'bench', 'results');
         mkdirSync(dir, { recursive: true });
-        writeFileSync(join(dir, 'lines.json'), body);
+        // v0.21: writeFileSync(join(dir, 'lines.json'), body);
+        writeFileSync(join(dir, (req.url ?? '').includes('f=photo') ? 'photo.json' : 'lines.json'), body); // v0.24
         res.end('saved');
       });
     });

@@ -19,7 +19,7 @@ async function main() {
   const map = await (await fetch('/bench/map.tsv')).text().catch(() => '');
   const files = Object.fromEntries(map.split('\n').filter(Boolean).map((l) => { const [c, name] = l.split('\t'); return [c, name]; }));
   const only = new URLSearchParams(location.search).get('only')?.split(',');
-  const rows: { card: string; ms: number; engine: string; s: FieldScores; got: Record<string, unknown>; lines?: unknown }[] = []; // v0.21: lines kept
+  const rows: { card: string; ms: number; engine: string; s: FieldScores; got: Record<string, unknown>; lines?: unknown; photo?: unknown }[] = []; // v0.21: lines kept
   for (const card of Object.keys(truth).filter((c) => !only || only.includes(c))) {
     const ext = (files[card] ?? '.jpg').match(/\.\w+$/)?.[0]?.toLowerCase() ?? '.jpg';
     say(`Reading ${card} (${rows.length + 1}/${Object.keys(truth).length})…`);
@@ -33,13 +33,14 @@ async function main() {
       rows.push({ card, ms: Math.round(performance.now() - t0), engine: r.engine, s: scoreCard(truth[card], f), got: {
         name: f.fullName || [f.firstName, f.lastName].filter(Boolean).join(' '), title: f.title, company: f.company,
         emails: f.emails?.map((e) => e.value), phones: f.phones?.map((p) => p.display), web: f.websites?.[0],
-        city: f.address?.city, state: f.address?.state, country: f.address?.country }, lines: r.lines });
+        city: f.address?.city, state: f.address?.state, country: f.address?.country }, lines: r.lines, photo: { lines: r.photoLines, ...r.photoSize } }); // v0.24: whole-photo lines
     } catch (e) { rows.push({ card, ms: 0, engine: 'error: ' + (e as Error).message, s: scoreCard(truth[card], {}), got: {} }); }
   }
   const sum = summarize(rows.map((r) => r.s));
   (window as unknown as { __bench: unknown }).__bench = { sum, rows };
   // v0.21: keep the read lines so rule changes can be scored offline (bench/offline.test.ts)
   await fetch('/__bench/save', { method: 'POST', body: JSON.stringify(Object.fromEntries(rows.filter((x) => x.lines).map((x) => [x.card, x.lines]))) }).catch(() => undefined);
+  await fetch('/__bench/save?f=photo', { method: 'POST', body: JSON.stringify(Object.fromEntries(rows.filter((x) => x.photo).map((x) => [x.card, x.photo]))) }).catch(() => undefined); // v0.24
   say(`Done: ${rows.length} cards.`);
   document.getElementById('sum')!.innerHTML = `<h2>Overall ${sum.overall}%</h2><p>` + Object.entries(sum.byField).map(([k, v]) => `${k} ${v.pct}% (${v.n})`).join(' · ') + '</p>';
   const cls = (v?: number) => (v === undefined ? '' : v >= 1 ? 'f' : v > 0 ? 'h' : 'z');

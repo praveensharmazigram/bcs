@@ -17,6 +17,7 @@ import type { ParsedCard } from '../parse/types';
 import { parseCard } from '../parse/cardParser';
 import { cardToLead } from '../parse/cardToLead';
 import { clusterLines, padRegion } from '../parse/cluster';
+import { splitPeople, fillShared } from '../parse/people'; // v0.24
 import type { OcrLine } from '../parse/types';
 import { getSettings } from './settings';
 import { readCodes, type FoundCode } from './codes';
@@ -221,6 +222,11 @@ async function processDraft(d: Draft) {
       // v0.14: const r0 = await readAny(p.blob);
       // v0.15: any position, any angle: turn the photo upright if needed, then cut it down to the card
       const up = await readUpright(p.blob);
+      // v0.24: several people on one photo (Card Scanner "Contacts On Image"): one lead each
+      if (prepared.length === 1 && !up.vision) {
+        const people = splitPeople(up.lines);
+        if (people.length > 1) { await readPeople(d, up, people, s); return; }
+      }
       const r0 = up.vision ? up : await cropToCard(up);
       p.blob = r0.blob;
       const sr = up.vision ? { lines: r0.lines, engine: VISION_ENGINE } : await smartRead(r0.blob, r0.lines, s.smartScan ?? 'auto');
@@ -245,8 +251,34 @@ async function processDraft(d: Draft) {
   }
 }
 
+/**
+ * v0.24: one draft per person found on the photo, like a group photo of cards. Each person's part of the photo is
+ * cut out and read; details the people share (company, website, address) come from the whole card.
+ */
+async function readPeople(d: Draft, up: { blob: Blob; width: number; height: number; lines: OcrLine[] }, people: OcrLine[][], s: Awaited<ReturnType<typeof getSettings>>) {
+  await db.drafts.filter((x) => x.parentId === d.id).delete(); // left over from an interrupted reading
+  const whole = cardToLead(parseCard(up.lines), s.defaultCountry, 'ocr');
+  const now = await db.drafts.get(d.id);
+  for (const [i, group] of people.entries()) {
+    await setStep(d.id, `Reading person ${i + 1} of ${people.length}`);
+    const x = Math.min(...group.map((l) => l.x)), y = Math.min(...group.map((l) => l.y));
+    const w = Math.max(...group.map((l) => l.x + l.w)) - x, h = Math.max(...group.map((l) => l.y + l.h)) - y;
+    const box = padRegion({ x, y, w, h }, up.width, up.height);
+    const crop = await cropBlob(up.blob, box);
+    const child: Draft = { id: uid(), createdAt: d.createdAt + i + 1, updatedAt: Date.now(), kind: 'card', status: 'processing', sources: [], cards: [], parentId: d.id,
+      followUp: now?.followUp, voice: now?.voice, voicePartial: now?.voicePartial };
+    await db.drafts.add(child);
+    const shifted = group.map((l) => ({ ...l, x: l.x - box.x, y: l.y - box.y }));
+    const sr = await smartRead(crop, shifted, s.smartScan ?? 'auto');
+    await finish(child, [{ blob: crop, side: 'F' }], sr.lines, s.defaultCountry, sr.engine,
+      { whole, note: `person ${i + 1} of ${people.length} on one photo - please check the details are theirs` });
+  }
+  await db.drafts.delete(d.id); // the people replace the photo
+}
+
 // v0.4: async function finish(d: Draft, imgs: { blob: Blob; side: Side }[], lines: OcrLine[], defaultCountry: string) {
-async function finish(d: Draft, imgs: { blob: Blob; side: Side }[], lines: OcrLine[], defaultCountry: string, engine: string = OCR_ENGINE) {
+// v0.24: extra = the whole card's reading (shared details) and a note, for a photo with several people
+async function finish(d: Draft, imgs: { blob: Blob; side: Side }[], lines: OcrLine[], defaultCountry: string, engine: string = OCR_ENGINE, extra?: { whole?: Partial<Lead>; note?: string }) {
   const parsed = parseCard(lines);
   // v0.3: many cards carry a QR code (often a vCard). Its data is exact, so it is used first; OCR fills the rest.
   let fromCodes: Partial<Lead> = {};
@@ -278,8 +310,11 @@ async function finish(d: Draft, imgs: { blob: Blob; side: Side }[], lines: OcrLi
     // v0.15: also say where the QR code and the printed card disagree (Card Scanner rule)
     fields: await (async () => {
       const fromCard = cardToLead(parsed, defaultCountry, engine === OCR_ENGINE ? 'ocr' : 'vlm');
-      const f = (await applyFixes(mergeLeadFields(fromCodes, fromCard))).fields;
-      const checks = [...qrChecks(fromCodes, fromCard), ...(fromCard.checks ?? [])];
+      // v0.24: const f = (await applyFixes(mergeLeadFields(fromCodes, fromCard))).fields;
+      // v0.24: const checks = [...qrChecks(fromCodes, fromCard), ...(fromCard.checks ?? [])];
+      const f0 = (await applyFixes(mergeLeadFields(fromCodes, fromCard))).fields;
+      const f = extra?.whole ? fillShared(f0, extra.whole) : f0;
+      const checks = [...(extra?.note ? [extra.note] : []), ...qrChecks(fromCodes, fromCard), ...(fromCard.checks ?? [])];
       return checks.length ? { ...f, checks } : f;
     })(),
     unused: [...codeNotes, ...parsed.unused],
@@ -294,11 +329,14 @@ async function finish(d: Draft, imgs: { blob: Blob; side: Side }[], lines: OcrLi
  * Same steps as the queue: upright, cut to the card, smart scan when unsure, QR codes first, then the card text.
  */
 // v0.17: export async function scanCardNow(photo: Blob): Promise<{ fields: Partial<Lead>; card: DraftCard; engine: string; unused: string[] }> {
-export async function scanCardNow(photo: Blob): Promise<{ fields: Partial<Lead>; card: DraftCard; engine: string; unused: string[]; lines: OcrLine[] }> {
+export async function scanCardNow(photo: Blob): Promise<{ fields: Partial<Lead>; card: DraftCard; engine: string; unused: string[]; lines: OcrLine[]; photoLines: OcrLine[]; photoSize: { w: number; h: number } }> { // v0.24
   const s = await getSettings();
   const prepared = await downscale(photo, 1800);
   const up = await readUpright(prepared.blob);
-  const r0 = up.vision ? up : await cropToCard(up);
+  // v0.24: const r0 = up.vision ? up : await cropToCard(up);
+  // v0.24: with several people on the photo, the form takes the first one and says so
+  const people = up.vision ? [up.lines] : splitPeople(up.lines);
+  const r0 = up.vision ? up : await cropToCard(people.length > 1 ? { ...up, lines: people[0] } : up);
   const sr = up.vision ? { lines: r0.lines, engine: VISION_ENGINE } : await smartRead(r0.blob, r0.lines, s.smartScan ?? 'auto');
   const parsed = parseCard(sr.lines);
   let fromCodes: Partial<Lead> = {};
@@ -309,12 +347,18 @@ export async function scanCardNow(photo: Blob): Promise<{ fields: Partial<Lead>;
     else if (pc.note) codeNotes.push(pc.note);
   }
   const fromCard = cardToLead(parsed, s.defaultCountry, sr.engine === OCR_ENGINE ? 'ocr' : 'vlm');
-  const f = (await applyFixes(mergeLeadFields(fromCodes, fromCard))).fields;
-  const checks = [...qrChecks(fromCodes, fromCard), ...(fromCard.checks ?? [])];
+  // v0.24: const f = (await applyFixes(mergeLeadFields(fromCodes, fromCard))).fields;
+  // v0.24: const checks = [...qrChecks(fromCodes, fromCard), ...(fromCard.checks ?? [])];
+  const f0 = (await applyFixes(mergeLeadFields(fromCodes, fromCard))).fields;
+  const f = people.length > 1 ? fillShared(f0, cardToLead(parseCard(up.lines), s.defaultCountry, 'ocr')) : f0;
+  const many = people.length > 1 ? [`this photo has ${people.length} people - only the first is filled in, scan the others from the Scan screen`] : [];
+  const checks = [...many, ...qrChecks(fromCodes, fromCard), ...(fromCard.checks ?? [])];
   const card: DraftCard = { blob: r0.blob, side: 'F', thumb: await thumbnail(r0.blob).catch(() => undefined), ocrText: parsed.rawText, dHash: await dHashBlob(r0.blob).catch(() => undefined) };
   // v0.17: return { fields: checks.length ? { ...f, checks } : f, card, engine: sr.engine, unused: [...codeNotes, ...parsed.unused] };
   // v0.21: the read lines too, so the reading bench can test rule changes without reading the photo again
-  return { fields: checks.length ? { ...f, checks } : f, card, engine: sr.engine, unused: [...codeNotes, ...parsed.unused], lines: sr.lines };
+  // v0.21: return { ..., lines: sr.lines };
+  // v0.24: the whole photo's lines too (before the cut to one card), for the several-people bench
+  return { fields: checks.length ? { ...f, checks } : f, card, engine: sr.engine, unused: [...codeNotes, ...parsed.unused], lines: sr.lines, photoLines: up.lines, photoSize: { w: up.width, h: up.height } };
 }
 
 /** Look for the same card already saved on a lead (or waiting in another draft). */
