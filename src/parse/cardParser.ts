@@ -124,6 +124,21 @@ export function parseCard(input: OcrLine[]): ParsedCard {
     if (letters(r) >= 2) rest.push(r);
   }
 
+  // v0.30: an email whose @ was not read ("ravi.kumaracme.com", common on soft photos) was taken as a website.
+  // When it ends with the card's own domain (from another web address or email) it is the email: ravi.kumar@acme.com
+  const ownDomains = [...out.websites.map(domainOf), ...out.emails.map(domainOf)].filter((d) => d && !PUBLIC_MAIL_DOMAINS.has(d));
+  for (const w of [...out.websites]) {
+    const host = domainOf(w);
+    const d = ownDomains.find((k) => k !== host && host.endsWith(k) && host.length - k.length >= 2);
+    if (!d) continue;
+    const local = host.slice(0, host.length - d.length);
+    // only a name glued straight onto the domain: a dot before it (careers.acme.com) is a real sub-site
+    if (!/^[a-z][a-z0-9._-]{1,40}[a-z0-9]$/.test(local)) continue;
+    const e = `${local}@${d}`;
+    if (!out.emails.includes(e)) out.emails.push(e);
+    out.websites = out.websites.filter((x) => x !== w);
+  }
+
   // ---- classify remaining lines ----
   const byText = new Map<string, OcrLine>();
   lines.forEach((l) => byText.set(cleanRest(l.text), l));

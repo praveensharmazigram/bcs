@@ -52,3 +52,20 @@ describe('reading rules v0.21', () => {
     expect(f.checks?.some((c) => c.includes('phone code'))).toBe(true);
   });
 });
+
+// v0.30: an email whose @ was not read
+import { parseCard as parseCard30 } from '../src/parse/cardParser';
+import { describe as describe30, it as it30, expect as expect30 } from 'vitest';
+describe30('lost @ in an email', () => {
+  const L = (text: string, y: number) => ({ text, x: 10, y, w: 300, h: 24, score: 0.9 });
+  it30('puts the @ back when the line ends with the card\'s own domain', () => {
+    const p = parseCard30([L('Asha Verma', 10), L('asha.vermanorthwindtraders.com', 50), L('www.northwindtraders.com', 90)] as never);
+    expect30(p.emails).toContain('asha.verma@northwindtraders.com');
+    expect30(p.websites.join(' ')).not.toContain('asha');
+  });
+  it30('leaves a real sub-site alone', () => {
+    const p = parseCard30([L('Asha Verma', 10), L('careers.northwindtraders.com', 50), L('asha@northwindtraders.com', 90)] as never);
+    expect30(p.emails).toEqual(['asha@northwindtraders.com']);
+    expect30(p.websites.join(' ')).toContain('careers.northwindtraders.com');
+  });
+});

@@ -9,7 +9,9 @@ import { db } from '../db/schema';
 import type { Draft, DraftCard, Side } from '../db/types';
 import { uid } from '../utils/id';
 // v0.14: import { downscale, cropBlob, thumbnail, dHashBlob } from '../utils/image';
-import { downscale, cropBlob, thumbnail, dHashBlob, rotateBlob } from '../utils/image';
+// v0.29: import { downscale, cropBlob, thumbnail, dHashBlob, rotateBlob } from '../utils/image';
+import { downscale, cropBlob, thumbnail, dHashBlob, rotateBlob, photoProblems } from '../utils/image';
+import { cleanPhoto } from '../utils/cleanPhoto'; // v0.30
 import { hamming } from '../utils/dhash';
 import { ocrImage, OCR_ENGINE } from './ocr';
 import { isAiReady, visionRead, VISION_ENGINE } from './localAi';
@@ -109,9 +111,11 @@ async function smartRead(blob: Blob, lines: OcrLine[], mode: 'off' | 'auto' | 'a
 }
 
 /** v0.5: the card reader, or the smart scan model alone when only that one is downloaded. */
-async function readAny(blob: Blob): Promise<{ lines: OcrLine[]; width: number; height: number; vision?: boolean }> {
+// v0.30: hard = look harder (blurry or dark photo)
+async function readAny(blob: Blob, hard = false): Promise<{ lines: OcrLine[]; width: number; height: number; vision?: boolean }> {
   try {
-    return await ocrImage(blob);
+    // v0.29: return await ocrImage(blob);
+    return await ocrImage(blob, hard);
   } catch (e) {
     if ((e as Error)?.message === 'OCR_NOT_DOWNLOADED' && (await isAiReady('vision').catch(() => false))) return { ...(await visionRead(blob)), vision: true };
     throw e;
@@ -131,11 +135,19 @@ async function readUpright(blob: Blob) {
   if (best.vision) return best;
   const sideways = best.lines.filter((l) => l.h > l.w * 1.4).length > best.lines.length / 2;
   const weak = meanScore(best.lines) < 0.75 || best.lines.length < 3;
-  if (!sideways && !weak) return best;
-  for (const deg of (sideways ? [90, 270] : [180]) as (90 | 180 | 270)[]) {
-    const turned = await rotateBlob(blob, deg);
-    const r = await readAny(turned.blob).catch(() => null);
-    if (r && readingScore(r.lines) > readingScore(best.lines)) best = { ...turned, ...r };
+  // v0.30: if (!sideways && !weak) return best;
+  if (sideways || weak) {
+    for (const deg of (sideways ? [90, 270] : [180]) as (90 | 180 | 270)[]) {
+      const turned = await rotateBlob(blob, deg);
+      const r = await readAny(turned.blob).catch(() => null);
+      if (r && readingScore(r.lines) > readingScore(best.lines)) best = { ...turned, ...r };
+    }
+  }
+  // v0.30: a blurry or dark photo, or a reading that still looks unsure, is read once more from a cleaned copy
+  // (contrast stretched, dark tones lifted, letters sharpened). The better reading is kept; the saved photo stays as taken.
+  if (readerUnsure(best.lines, parseCard(best.lines)) || (await photoProblems(best.blob).catch(() => [])).length) {
+    const r = await readAny(await cleanPhoto(best.blob), true).catch(() => null);
+    if (r && readingScore(r.lines) > readingScore(best.lines)) best = { ...best, lines: r.lines };
   }
   return best;
 }

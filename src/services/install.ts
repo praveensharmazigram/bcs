@@ -38,14 +38,20 @@ function compute(): InstallState {
   const p = platform();
   const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent;
   return {
-    standalone: isStandalone(), canPrompt: !!deferred, installed: installedFlag || isStandalone(), platform: p,
+    // v0.29: standalone: isStandalone(), canPrompt: !!deferred, installed: installedFlag || isStandalone(), platform: p,
+    // v0.30: an install offer from the browser means BCS is not installed now, whatever was remembered
+    standalone: isStandalone(), canPrompt: !!deferred, installed: isStandalone() || (installedFlag && !deferred), platform: p,
     iosBrowser: p === 'ios' ? (/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua) ? 'other' : 'safari') : null
   };
 }
 function remember() { installedFlag = true; try { localStorage.setItem(KEY, '1'); } catch { /* storage blocked */ } }
+/** v0.30: the browser keeps this page's storage when the app is uninstalled, so the old "installed" note is dropped */
+function forget() { installedFlag = false; try { localStorage.removeItem(KEY); } catch { /* storage blocked */ } }
 
 if (typeof window !== 'undefined') {
-  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e as BIPEvent; emit(); });
+  // v0.29: window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e as BIPEvent; emit(); });
+  // v0.30: the browser offers to install only when BCS is not installed: forget an old "installed" note (it was uninstalled)
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e as BIPEvent; if (!isStandalone()) forget(); emit(); });
   window.addEventListener('appinstalled', () => {
     deferred = null; remember(); emit();
     toast({ id: 'install', tone: 'ok', text: 'BCS is installed. Open it from your home screen; links to BCS open the app where your phone allows.', ms: 9000 });

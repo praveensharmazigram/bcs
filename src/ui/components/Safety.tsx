@@ -36,7 +36,9 @@ export function InstallCard({ full }: { full?: boolean }) {
   if (!full && later) return null;
   const hide = () => { setLater(true); try { sessionStorage.setItem('bcs.installLater', '1'); } catch { /* blocked */ } };
   let body;
-  if (st.installed) body = <p className="small">BCS is already installed on this device. Open it from your home screen or app list; on Android, links to BCS open the app by themselves.{st.platform === 'ios' && ' On iPhone, links open in Safari, so tap the BCS icon on your home screen instead.'}</p>;
+  // v0.29: if (st.installed) body = <p className="small">BCS is already installed on this device. Open it from your home screen or app list; ...</p>;
+  // v0.30: only "looks" installed (remembered from before): it may have been removed, so say how to install again
+  if (st.installed) body = <p className="small">BCS looks installed on this device. Open it from your home screen or app list{st.platform === 'ios' ? ' (on iPhone, links open in Safari, so tap the BCS icon).' : '.'} Removed it? {st.platform === 'ios' ? 'Tap Share, then Add to Home Screen.' : <>In the browser menu ⋮ choose <b>Install app</b>.</>}</p>;
   else if (st.platform === 'ios') body = (
     <>
       <p className="small">{st.iosBrowser === 'other' ? 'On iPhone, apps are added from Safari. Open this page in Safari, then:' : 'Three taps add BCS to your home screen:'}</p>

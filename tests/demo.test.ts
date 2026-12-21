@@ -8,7 +8,8 @@ vi.mock('../src/utils/image', () => ({
   cropBlob: async (b: Blob) => b,
   thumbnail: async (b: Blob) => b,
   dHashBlob: async () => '0f0f0f0f0f0f0f0f',
-  loadBitmap: async () => ({ width: 1000, height: 600, close() {} })
+  loadBitmap: async () => ({ width: 1000, height: 600, close() {} }),
+  photoProblems: async () => [] // v0.30: the reader checks the photo before a second, stronger read
 }));
 vi.mock('../src/demo/samples', async (orig) => {
   const real = await orig<typeof import('../src/demo/samples')>();

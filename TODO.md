@@ -2,7 +2,7 @@
 
 Requests waiting to be built, in the order they came in. Move an item to the README "What's new" list once it ships.
 
-## Planned (will do later) - status at v0.29, 2026-12-21
+## Planned (will do later) - status at v0.30, 2026-12-21
 One list of everything still open. Details are in the sections below. Nothing here is built until the owner says.
 
 | # | Item | Status | Section below |
@@ -10,8 +10,8 @@ One list of everything still open. Details are in the sections below. Nothing he
 | 1 | Card reading as good as Claude vision, offline (now 93% on 29 real cards, was 53%) | In progress | v0.17; Card Scanner merge: agreed scope |
 | 2 | Hybrid reader: card text to a small offline language model with the Card Scanner rules (about 1 GB) | Will do later | v0.17 |
 | 3 | "Max" reading: bigger vision model as an optional download for strong phones | Will do later | v0.17 |
-| 4 | Weak spots: job titles, company, city, event badges done v0.21; two people on one card done v0.24; still open: blurry or dark photos | Partly done | v0.17 |
-| 5 | All Card Scanner features in BCS (Zoho Cliq zip flow, master files, summary) | In progress: summary, contacts file, master columns done v0.23; several people per photo done v0.24; source type and confidence done v0.25; summary picture and card photos ZIP done v0.26 | Merge Card Scanner |
+| 4 | Weak spots: job titles, company, city, event badges done v0.21; two people on one card done v0.24; blurry and dark photos better v0.30 (blur 53 to 57%, dark 83 to 85%); very blurry emails still weak | Partly done | v0.17 |
+| 5 | All Card Scanner features in BCS (master files, summary; Cliq zip flow not needed, owner 2026-12-21) | Done: summary, contacts file, master columns done v0.23; several people per photo done v0.24; source type and confidence done v0.25; summary picture and card photos ZIP done v0.26 | Merge Card Scanner |
 | 6 | Image Sorter features as options (app-wide and per user) | Planned | Merge Card Scanner |
 | 7 | End result into Zoho CRM Leads module | Planned | Merge Card Scanner |
 | 8 | Online when available (better reading), offline always | Planned | Merge Card Scanner |
@@ -23,6 +23,12 @@ One list of everything still open. Details are in the sections below. Nothing he
 | 14 | Setup: one section for About and Help | Done v0.20 | Setup layout |
 | 15 | Setup: all sections visible (last 3 are collapsed now) | Done v0.20 | Setup layout |
 | 16 | Nova: slightly stronger shadow | Done v0.20 | Setup layout |
+
+## v0.30 (2026-12-21) - Blurry and dark photos, install message
+- [x] A blurry, dark or unsure photo gets a second read: the photo is cleaned (levels stretched, dark photos brightened, letters sharpened) and read again with a stronger setting; the better reading is kept.
+- [x] An email whose @ was lost (e.g. "rajnorthwind.com" next to northwind.com) is put back as raj@northwind.com.
+- [x] Bench on 29 real cards: sharp 92% (same, same speed), blurry copies 53 to 57% (company 53 to 60, phones 78 to 89, country 79 to 86), dark copies 83 to 85%. Very blurry emails are still often misread.
+- [x] Fixed: after removing BCS from the phone, the browser still said BCS is installed. Now the app forgets that when the browser offers to install again, and the message says how to reinstall.
 
 ## v0.28 (2026-12-21) - Backup to Zoho WorkDrive
 - [x] Checked first: Zoho refuses every request from the app (the shared link and the official WorkDrive API), so a web app cannot upload there by itself.
@@ -103,7 +109,7 @@ Put them together in Menu › Backup and safety (and Settings where it fits), ea
 ### Merge Card Scanner (main) and Image Sorter (optional) into BCS (asked 2026-12-18)
 Source files: `../card_scanner_v8_0.html` (main) and `../image_sorter_v1_16_3.html` (optional). Do not change them; study them only when this item starts.
 - [x] **Study:** list every Card Scanner feature, and the Image Sorter features worth taking; agree the list before building.
-- [ ] **All Card Scanner features in BCS.** Today the flow is: export a Zoho Cliq channel (messages + card photos) → upload the zip to Card Scanner → it reads the cards and builds master files, a summary and a zip, plus many advanced features. In BCS, users share the same details inside the app instead of Cliq, and BCS does all that processing.
+- [x] ~~Zoho Cliq zip to leads~~ Not needed (owner, 2026-12-21): cards are not converted from a Cliq zip. The other Card Scanner features are in BCS (v0.23 to v0.26). Was: **All Card Scanner features in BCS.** Today the flow is: export a Zoho Cliq channel (messages + card photos) → upload the zip to Card Scanner → it reads the cards and builds master files, a summary and a zip, plus many advanced features. In BCS, users share the same details inside the app instead of Cliq, and BCS does all that processing.
 - [ ] **Image Sorter features as options:** each one can be turned on or off, both for the whole app (Settings) and by each user.
 - [ ] **End result:** review, then put everything into the Zoho CRM **Leads** module:
   - now: offline Excel/CSV made for Zoho CRM's own import;
@@ -175,7 +181,7 @@ Source files: `../card_scanner_v8_0.html` (main) and `../image_sorter_v1_16_3.ht
 - [ ] **Will do later: hybrid reader.** Card text goes to a small offline language model with the Card Scanner prompt rules (Qwen 1.5B class, about 1 GB download), checked by the rules; measure on the bench.
 - [ ] **Will do later: "Max" reading** for strong phones: a bigger vision model as an optional download, used when the reading looks unsure.
 - [x] ~~Still weak on the bench: job titles (67%), company (72%), city (71%), cards with two people, event badges~~ Done: titles, company, city and badges v0.21; two people v0.24; badge type v0.25.
-- [ ] **Will do later: still weak on the bench:** blurry or dark photos.
+- [x] ~~Still weak on the bench: blurry or dark photos~~ Better v0.30 (second cleaned read); very blurry emails still weak.
 - [x] **Will do later:** profile photo also on the first-run Welcome screen (optional). Done v0.20.
 
 ### v0.18 (2026-12-18)

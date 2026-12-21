@@ -31,10 +31,15 @@ export function getOcr(): Promise<Ocr> {
   return instance;
 }
 
-export async function ocrImage(blob: Blob): Promise<{ lines: OcrLine[]; width: number; height: number; ms: number }> {
+// v0.29: export async function ocrImage(blob: Blob): Promise<{ lines: OcrLine[]; width: number; height: number; ms: number }> {
+// v0.30: hard = look harder, for a blurry or dark photo: find text at full size and accept fainter text and lines
+export async function ocrImage(blob: Blob, hard = false): Promise<{ lines: OcrLine[]; width: number; height: number; ms: number }> {
   // v0.9: the preview build has no card reader; it returns the text of the sample card instead
   if (DEMO) return (await import('../demo/fake')).demoOcr(blob);
   const ocr = await getOcr();
-  const [r] = await ocr.predict(blob, { textDetLimitSideLen: 1280, textRecScoreThresh: 0.5 });
+  // v0.29: const [r] = await ocr.predict(blob, { textDetLimitSideLen: 1280, textRecScoreThresh: 0.5 });
+  const [r] = await ocr.predict(blob, hard
+    ? { textDetLimitSideLen: 1920, textDetThresh: 0.2, textDetBoxThresh: 0.45, textDetUnclipRatio: 1.8, textRecScoreThresh: 0.35 }
+    : { textDetLimitSideLen: 1280, textRecScoreThresh: 0.5 });
   return { lines: r.items.map((i) => polyToLine(i.text, i.poly, i.score)), width: r.image.width, height: r.image.height, ms: r.metrics.totalMs };
 }
