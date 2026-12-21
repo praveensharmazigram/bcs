@@ -10,6 +10,9 @@ import { InstallCard, openSafetySheet } from '../components/Safety';
 import { useSafety, makeBackup, restoreBackup, getBackupPrefs, setBackupPrefs, getBackupLog, chooseFolder, forgetFolder, folderSupported, askKeepData, isLocked, type BackupLog, type BackupPrefs } from '../../services/backup';
 import { toast } from '../toast';
 import ResetPanel from '../components/ResetPanel';
+import { useLiveQuery } from 'dexie-react-hooks'; // v0.28
+import { db } from '../../db/schema'; // v0.28
+import { cleanWorkdriveLink, workdriveFolder, workdriveFile } from '../../services/workdrive'; // v0.28
 
 const mb = (n: number) => (n / 1048576 < 1 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`);
 const when = (t: number) => new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -27,12 +30,14 @@ export default function Backup() {
   const file = useRef<HTMLInputElement>(null);
   useEffect(() => { void getBackupPrefs().then(setPrefs); void getBackupLog().then((l) => setLog([...l].reverse())); }, [k]);
 
-  async function backup(how: 'folder' | 'share' | 'download') {
+  // v0.27: async function backup(how: 'folder' | 'share' | 'download') {
+  async function backup(how: 'folder' | 'share' | 'download', nameAs?: (ext: string) => string) { // v0.28: nameAs for WorkDrive
     if (prefs?.usePassword && pw.length < 6) { toast({ tone: 'warn', text: 'Use a password of at least 6 characters, or turn the password off.' }); return; }
     setBusy('Making the backup…');
     const id = toast({ id: 'backup', text: 'Backing up…', progress: 0 });
     try {
-      const r = await makeBackup(how, prefs?.usePassword ? pw : undefined, (p) => toast({ id, text: 'Backing up…', progress: p }));
+      // v0.27: const r = await makeBackup(how, prefs?.usePassword ? pw : undefined, (p) => toast({ id, text: 'Backing up…', progress: p }));
+      const r = await makeBackup(how, prefs?.usePassword ? pw : undefined, (p) => toast({ id, text: 'Backing up…', progress: p }), nameAs);
       if (r) toast({ id, tone: 'ok', text: `Backup saved: ${r.leads} leads, ${mb(r.size)}${r.where === 'folder' ? ' in your backup folder' : r.where === 'share' ? '' : ' to Downloads'}.` });
       else toast({ id, tone: 'warn', text: 'Backup not saved.' });
     } catch (e) { toast({ id, tone: 'warn', text: 'Backup failed: ' + (e as Error).message }); }
@@ -91,6 +96,8 @@ export default function Backup() {
         {busy && <p className="small mono">{busy}</p>}
       </section>
 
+      {prefs && <WorkdrivePanel prefs={prefs} setP={setP} busy={!!busy} send={(tag) => backup('share', (ext) => workdriveFile(tag, ext))} />}
+
       <section className="panel">
         <h2>Automatic backups</h2>
         <label className="field-row">Remind me or back up every
@@ -142,9 +149,8 @@ export default function Backup() {
         <button className="link small" onClick={() => go('help/data')}>Where your data and photos are stored ›</button>
       </section>
 
-      <section className="panel">
-        {/* v0.26: Install has its own place (Setup > App > Install app): <h2>Install</h2> <InstallCard full /> */}
-      </section>
+      {/* v0.26: Install has its own place (Setup > App > Install app): <h2>Install</h2> <InstallCard full /> */}
+      {/* v0.28: the empty box left around that comment is gone: <section className="panel"> ... </section> */}
 
       {log.length > 0 && (
         <section className="panel">
@@ -153,5 +159,47 @@ export default function Backup() {
         </section>
       )}
     </div>
+  );
+}
+
+/**
+ * v0.28: back up to a Zoho WorkDrive folder. Zoho lets only its own pages upload through a shared link, so this
+ * is two taps: make the file (named after the event and date) and send it (the WorkDrive app takes it on Android),
+ * then open the folder link to upload it there. The folder for each event is made once, in WorkDrive.
+ */
+function WorkdrivePanel({ prefs, setP, busy, send }: { prefs: BackupPrefs; setP: (p: Partial<BackupPrefs>) => Promise<void>; busy: boolean; send: (tag: string) => Promise<void> }) {
+  const event = useLiveQuery(async () => (await db.settings.get('settings'))?.currentEvent ?? '', [], '');
+  const [link, setLink] = useState(prefs.workdriveLink ?? '');
+  const [sent, setSent] = useState(false);
+  const tag = prefs.workdriveTag ?? (event || 'Backup');
+  const folder = workdriveFolder(tag);
+  const saved = cleanWorkdriveLink(prefs.workdriveLink ?? '');
+  const choices = [...new Set([event, 'Sample', 'Test'].filter(Boolean))];
+  async function copy() {
+    try { await navigator.clipboard.writeText(folder); toast({ tone: 'ok', text: `Copied "${folder}". Paste it as the new folder name in WorkDrive.` }); }
+    catch { toast({ tone: 'warn', text: 'Could not copy. The folder name is: ' + folder }); }
+  }
+  return (
+    <section className="panel">
+      <h2>Zoho WorkDrive</h2>
+      <p className="small muted">Keep backups in a shared WorkDrive folder. Zoho only lets its own pages upload through a shared link, so it is two taps: send the backup, then open the folder.</p>
+      <label className="field"><span>WorkDrive folder link <small>· shared with upload access</small></span>
+        <input type="url" inputMode="url" placeholder="https://workdrive.zohoexternal…" value={link} onChange={(e) => setLink(e.target.value)}
+          onBlur={() => { const c = cleanWorkdriveLink(link); if (link.trim() && !c) toast({ tone: 'warn', text: 'That is not a Zoho WorkDrive link.' }); void setP({ workdriveLink: c || undefined }); if (c) setLink(c); }} /></label>
+      <p className="small">Folder for this backup</p>
+      <div className="chips">
+        {choices.map((c) => <button key={c} type="button" className={'chip sm' + (tag === c ? ' on' : '')} aria-pressed={tag === c} onClick={() => void setP({ workdriveTag: c })}>{c}</button>)}
+      </div>
+      <label className="field"><span>Or type a name</span>
+        <input key={tag} defaultValue={choices.includes(tag) ? '' : tag} placeholder="e.g. Client visit" onBlur={(e) => { const v = e.target.value.trim(); if (v) void setP({ workdriveTag: v }); }} /></label>
+      <div className="wd-folder"><b className="mono">{folder}</b><button type="button" className="btn sm" onClick={() => void copy()}>Copy</button></div>
+      <div className="btn-col">
+        <button className="btn primary wide" disabled={busy || !saved} onClick={() => void send(tag).then(() => setSent(true))}><Icon name="export" size={18} /> 1. Make backup and send</button>
+        {saved
+          ? <a className={'btn wide' + (sent ? ' primary' : '')} href={saved} target="_blank" rel="noopener noreferrer"><Icon name="check" size={18} /> 2. Open the WorkDrive folder</a>
+          : <p className="small muted">Add the folder link above to turn this on.</p>}
+      </div>
+      <p className="small muted">In WorkDrive: the first time for an event, tap New › Folder and paste the name above. Open that folder, then New › Upload and pick the backup file (or choose WorkDrive in the share sheet in step 1).</p>
+    </section>
   );
 }

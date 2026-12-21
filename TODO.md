@@ -2,7 +2,7 @@
 
 Requests waiting to be built, in the order they came in. Move an item to the README "What's new" list once it ships.
 
-## Planned (will do later) - status at v0.27, 2026-12-21
+## Planned (will do later) - status at v0.28, 2026-12-21
 One list of everything still open. Details are in the sections below. Nothing here is built until the owner says.
 
 | # | Item | Status | Section below |
@@ -23,6 +23,11 @@ One list of everything still open. Details are in the sections below. Nothing he
 | 14 | Setup: one section for About and Help | Done v0.20 | Setup layout |
 | 15 | Setup: all sections visible (last 3 are collapsed now) | Done v0.20 | Setup layout |
 | 16 | Nova: slightly stronger shadow | Done v0.20 | Setup layout |
+
+## v0.28 (2026-12-21) - Backup to Zoho WorkDrive
+- [x] Checked first: Zoho refuses every request from the app (the shared link and the official WorkDrive API), so a web app cannot upload there by itself.
+- [x] Backup screen > Zoho WorkDrive: save the shared folder link once, pick the folder (current event, Sample, Test or any name) and copy its name with the date (e.g. Test_2026-12-21); 1. Make backup and send (file BCS_<folder>_<time>.zip, WorkDrive app in the share sheet), 2. Open the WorkDrive folder to upload. The folder for each event is made once in WorkDrive.
+- [x] Fixed: an empty box left on the Backup screen in v0.27.
 
 ## v0.27 (2026-12-21) - Setup rearranged, each place once
 - [x] Setup: profile card, then Leads (Review, Duplicates, Card gallery, Reports), Export and share (Export, QR maker), Team and data (Team, Backup and safety), App (Settings, Install), About and help. Tiles and shortcut grid removed; their counts are on the rows.

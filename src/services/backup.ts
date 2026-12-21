@@ -20,7 +20,9 @@ import { notify, onceToday } from './notify';
 import { toast } from '../ui/toast';
 
 export interface BackupLog { at: number; name: string; leads: number; size: number; where: 'download' | 'share' | 'folder' }
-export interface BackupPrefs { everyDays: number; usePassword: boolean; folderName?: string }
+// v0.27: export interface BackupPrefs { everyDays: number; usePassword: boolean; folderName?: string }
+// v0.28: the Zoho WorkDrive folder link and the folder tag (event, Sample, Test ...) for WorkDrive backups
+export interface BackupPrefs { everyDays: number; usePassword: boolean; folderName?: string; workdriveLink?: string; workdriveTag?: string }
 const PREFS_KEY = 'backupPrefs', LOG_KEY = 'backupLog', DIR_KEY = 'backupDir';
 
 async function kvGet<T>(key: string, fallback: T): Promise<T> { try { return ((await db.kv.get(key))?.value as T) ?? fallback; } catch { return fallback; } }
@@ -118,10 +120,13 @@ async function folder(ask: boolean): Promise<DirHandle | null> {
 export async function forgetFolder() { await db.kv.delete(DIR_KEY); await setBackupPrefs({ folderName: undefined }); }
 
 // ---------- making and restoring backups ----------
-export async function makeBackup(how: 'auto' | 'download' | 'share' | 'folder', password?: string, onProgress?: (p: number) => void): Promise<BackupLog | null> {
+// v0.27: export async function makeBackup(how: 'auto' | 'download' | 'share' | 'folder', password?: string, onProgress?: (p: number) => void): Promise<BackupLog | null> {
+// v0.28: nameAs gives the file its own name (WorkDrive backups: event and date), keeping .zip or .bcsbackup
+export async function makeBackup(how: 'auto' | 'download' | 'share' | 'folder', password?: string, onProgress?: (p: number) => void, nameAs?: (ext: string) => string): Promise<BackupLog | null> {
   const f = await exportSyncFile(db, (d, t) => onProgress?.(t ? d / t : 0), { backup: true });
   let blob = f.blob, name = f.name;
   if (password) { blob = await lockBlob(blob, password); name = name.replace(/\.zip$/, '.bcsbackup'); }
+  if (nameAs) name = nameAs(name.endsWith('.bcsbackup') ? '.bcsbackup' : '.zip'); // v0.28
   let where: BackupLog['where'] = 'download';
   const dir = how === 'auto' || how === 'folder' ? await folder(how === 'folder') : null;
   if (dir) {
