@@ -2,12 +2,13 @@
 
 Requests waiting to be built, in the order they came in. Move an item to the README "What's new" list once it ships.
 
-## Planned (will do later) - status at v0.30, 2026-12-21
+## Planned (will do later) - status at v0.31, 2026-12-21
 One list of everything still open. Details are in the sections below. Nothing here is built until the owner says.
 
 | # | Item | Status | Section below |
 |---|---|---|---|
-| 1 | Card reading as good as Claude vision, offline (now 93% on 29 real cards, was 53%) | In progress | v0.17; Card Scanner merge: agreed scope |
+| P1 | **App performance first** (owner, 2026-12-21): fast start, fast scan-to-lead, smooth screens on low-end phones; measure, then fix the slowest parts | Planned, next | Performance |
+| 1 | Card reading as good as Claude vision, offline (now 94% on 29 real cards, was 53%); rules come only from the card itself, never fixed card details (owner rule) | In progress | v0.17; Card Scanner merge: agreed scope |
 | 2 | Hybrid reader: card text to a small offline language model with the Card Scanner rules (about 1 GB) | Will do later | v0.17 |
 | 3 | "Max" reading: bigger vision model as an optional download for strong phones | Will do later | v0.17 |
 | 4 | Weak spots: job titles, company, city, event badges done v0.21; two people on one card done v0.24; blurry and dark photos better v0.30 (blur 53 to 57%, dark 83 to 85%); very blurry emails still weak | Partly done | v0.17 |
@@ -23,6 +24,15 @@ One list of everything still open. Details are in the sections below. Nothing he
 | 14 | Setup: one section for About and Help | Done v0.20 | Setup layout |
 | 15 | Setup: all sections visible (last 3 are collapsed now) | Done v0.20 | Setup layout |
 | 16 | Nova: slightly stronger shadow | Done v0.20 | Setup layout |
+
+## v0.31 (2026-12-21) - Fewer reading misses
+- [x] Surname on its own line is joined to the name when the card's own email proves it (surname spelled in the mailbox, or first.initial@); a brand word is never taken as a surname.
+- [x] Of two company lines, the one whose word is exactly the email or web domain wins over a logo line with extra letters.
+- [x] Bench (29 real cards): 93% to 94%; name 92 to 96%, company 91 to 95%. No card-specific values are used.
+- [ ] Left as is: misses where the value is not printed on the card (a title or name the card does not show), and a long company name glued into one word under the logo.
+
+## Performance (P1, owner 2026-12-21)
+- [ ] Measure first on a low-end Android phone: app start, camera open, photo to lead, list scrolling, export; then fix the slowest step first.
 
 ## v0.30 (2026-12-21) - Blurry and dark photos, install message
 - [x] A blurry, dark or unsure photo gets a second read: the photo is cleaned (levels stretched, dark photos brightened, letters sharpened) and read again with a stronger setting; the better reading is kept.

@@ -210,6 +210,8 @@ export function parseCard(input: OcrLine[]): ParsedCard {
       if (!tok && ws.length >= 2 && sld.length >= 2 && sld.length <= 5 && ws.map((w) => w[0]).join('') === sld) s += 4;
     }
     if (hasWord(c.text, TITLE_WORDS) && !hasWord(c.text, COMPANY_WORDS)) s -= 2;
+    // v0.31: a word that is exactly the domain name beats a near copy ("Northwind ..." over a logo line read as "NorthwindTm ...")
+    if (sld.length >= 3 && c.text.split(/\s+/).some((w) => compact(w) === sld)) s += 1;
     if (s > 0 && (!best || s > best.s || (s === best.s && c.h > best.c.h))) best = { c, s, fix };
   }
   // v0.14: if (best) { out.company = best.c.text; ... }
@@ -245,6 +247,24 @@ export function parseCard(input: OcrLine[]): ParsedCard {
   else if (localTokens.length >= 2) {
     out.fullName = localTokens.slice(0, 3).map((t) => t[0].toUpperCase() + t.slice(1)).join(' ');
     out.confidence.fullName = 0.35;
+  }
+  // v0.31: the surname on its own line, proved by the email: "ASHA VERMA" + "NAIK" (avnaik@ or asha.n@)
+  if (nb && !fromMail && personal) {
+    const mail = personal.toLowerCase();
+    const parts = mail.split(/[._-]+/).filter(Boolean);
+    const nameWs = words(nb.c.text);
+    const surname = cands.find((c) => {
+      if (used.has(c.i) || digits(c.text) || !/^[A-Za-z][A-Za-z.'\s-]*$/.test(c.text)) return false;
+      const ws = words(c.text);
+      if (!ws.length || ws.length > 3 || ws.some((w) => nameWs.includes(w) || NOT_NAME.has(w))) return false;
+      if (hasWord(c.text, TITLE_WORDS) || hasWord(c.text, COMPANY_WORDS) || (sld.length >= 3 && compact(c.text).includes(sld))) return false;
+      const brand = compact((out.company ?? '') + ' ' + out.emails.map(domainOf).join(' ') + ' ' + out.websites.map(domainOf).join(' '));
+      if (ws.some((w) => w.length >= 4 && brand.includes(compact(w)))) return false; // the brand name, not a surname
+      if (ws.some((w) => w.length >= 4 && mail.includes(w))) return true; // the surname is spelled in the mailbox
+      // first.initial: the first name is in the mailbox and the other part is this word's first letter
+      return ws.length === 1 && ws[0].length >= 3 && parts.length === 2 && nameWs.includes(parts[0]) && parts[1] === ws[0][0];
+    });
+    if (surname) { out.fullName += ' ' + surname.text.trim(); used.add(surname.i); }
   }
 
   // title (+ department)

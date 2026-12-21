@@ -69,3 +69,24 @@ describe30('lost @ in an email', () => {
     expect30(p.websites.join(' ')).toContain('careers.northwindtraders.com');
   });
 });
+
+// v0.31: surname on its own line, and the company line that is exactly the domain name
+describe30('name and company from the email', () => {
+  const L = (text: string, y: number) => ({ text, x: 10, y, w: 300, h: 24, score: 0.9 });
+  it30('adds a surname spelled in the mailbox', () => {
+    const p = parseCard30([L('ASHA VERMA', 10), L('NAIK', 40), L('Sales Manager', 70), L('avnaik@northwindtraders.com', 100)] as never);
+    expect30(p.fullName).toBe('ASHA VERMA NAIK');
+  });
+  it30('adds a surname given as an initial (first.n@)', () => {
+    const p = parseCard30([L('ASHA VERMA', 10), L('Sales Manager', 40), L('asha.n@northwindtraders.com', 70), L('NAIK', 200)] as never);
+    expect30(p.fullName).toBe('ASHA VERMA NAIK');
+  });
+  it30('does not add the brand as a surname', () => {
+    const p = parseCard30([L('Asha Verma', 10), L('Northwind', 40), L('asha@northwind.com', 70)] as never);
+    expect30(p.fullName).toBe('Asha Verma');
+  });
+  it30('prefers the company line that is exactly the domain name', () => {
+    const p = parseCard30([L('NorthwindTm Traders Private Limited', 10), L('Asha Verma', 60), L('Northwind Traders Private Limited', 90), L('asha@northwind.com', 120)] as never);
+    expect30(p.company).toBe('Northwind Traders Private Limited');
+  });
+});
