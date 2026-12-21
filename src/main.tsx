@@ -26,7 +26,9 @@ import { runTranscribe } from './services/transcribeQueue';
 import { startBackupWatch } from './services/backup';
 import { startAlerts } from './services/alerts';
 import { onSampleData } from './demo/mode';
-import { rememberRegistration } from './services/update';
+// v0.34: import { rememberRegistration } from './services/update';
+import { rememberRegistration, autoUpdate } from './services/update';
+import UpdateBar from './ui/components/UpdateBar'; // v0.35
 
 // v0.14: registerSW({ immediate: true });
 // v0.15: an installed app can stay open for days, so look for a new version whenever it comes back on screen and every 30 minutes
@@ -35,7 +37,10 @@ registerSW({
   onRegisteredSW(_url: string, reg: ServiceWorkerRegistration | undefined) {
     rememberRegistration(reg); // v0.19: for "Check for update" in Setup
     if (!reg) return;
-    const check = () => { if (navigator.onLine) void reg.update().catch(() => undefined); };
+    // v0.34: const check = () => { if (navigator.onLine) void reg.update().catch(() => undefined); };
+    // v0.35: compare with the live version and switch to it by itself (also right now, as the app opens)
+    const check = () => { void autoUpdate(); };
+    check();
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
     window.setInterval(check, 30 * 60 * 1000);
   }
@@ -58,6 +63,8 @@ void start();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    {/* v0.35 */}
+    <UpdateBar />
     <App />
   </StrictMode>
 );

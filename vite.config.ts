@@ -73,6 +73,17 @@ const splashVersion = {
   }
 };
 
+/** v0.35: version.json next to the app, so an old saved copy can see that a newer version is live */
+const versionFile = {
+  name: 'bcs-version-file',
+  apply: 'build' as const,
+  generateBundle(this: { emitFile: (f: { type: 'asset'; fileName: string; source: string }) => void }) {
+    if (DEMO_BUILD) return;
+    const v = /^export const APP_VERSION = '([^']+)'/m.exec(readFileSync(join(fileURLToPath(new URL('.', import.meta.url)), 'src', 'version.ts'), 'utf8'))?.[1] ?? '';
+    this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: v }) });
+  }
+};
+
 /** v0.21: dev server only: the reading bench posts its read lines here; saved to bench/results (kept out of git) */
 const benchSave = {
   name: 'bcs-bench-save',
@@ -125,6 +136,7 @@ export default defineConfig({
   plugins: [
     react(),
     splashVersion, // v0.19
+    versionFile, // v0.35
     benchSave, // v0.21
     dropUnusedOrtWasm,
     // v0.9: ...(DEMO_BUILD ? [demoEntry] : []),
