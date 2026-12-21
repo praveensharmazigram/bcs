@@ -18,6 +18,7 @@ import { parseCard } from '../parse/cardParser';
 import { cardToLead } from '../parse/cardToLead';
 import { clusterLines, padRegion } from '../parse/cluster';
 import { splitPeople, fillShared } from '../parse/people'; // v0.24
+import { sourceTypeOf, confidenceOf } from '../parse/readKind'; // v0.25
 import type { OcrLine } from '../parse/types';
 import { getSettings } from './settings';
 import { readCodes, type FoundCode } from './codes';
@@ -95,12 +96,14 @@ export function readerUnsure(lines: OcrLine[], p: ParsedCard): boolean {
  * v0.5: read the photo again with the smart scan model when it is downloaded and the setting allows it,
  * and keep whichever reading found more contact details.
  */
-async function smartRead(blob: Blob, lines: OcrLine[], mode: 'off' | 'auto' | 'always'): Promise<{ lines: OcrLine[]; engine: string }> {
+// v0.25: hand = the card reader read the text poorly and the smart scan model read it better: handwriting
+async function smartRead(blob: Blob, lines: OcrLine[], mode: 'off' | 'auto' | 'always'): Promise<{ lines: OcrLine[]; engine: string; hand?: boolean }> {
   if (mode === 'off' || !(await isAiReady('vision').catch(() => false))) return { lines, engine: OCR_ENGINE };
   if (mode === 'auto' && !readerUnsure(lines, parseCard(lines))) return { lines, engine: OCR_ENGINE };
   try {
     const v = await visionRead(blob);
-    if (v.lines.length && cardScore(parseCard(v.lines)) > cardScore(parseCard(lines))) return { lines: v.lines, engine: VISION_ENGINE };
+    // v0.25: if (...) return { lines: v.lines, engine: VISION_ENGINE };
+    if (v.lines.length && cardScore(parseCard(v.lines)) > cardScore(parseCard(lines))) return { lines: v.lines, engine: VISION_ENGINE, hand: meanScore(lines) < 0.75 };
   } catch { /* keep the card reader's result */ }
   return { lines, engine: OCR_ENGINE };
 }
@@ -190,7 +193,7 @@ async function processDraft(d: Draft) {
       if (regions.length <= 1) {
         // v0.2: await finish(d, [{ blob: src.blob, side: 'F' }], lines, s.defaultCountry);
         const sr = await smartRead(src.blob, lines, s.smartScan ?? 'auto');
-        await finish(d, [{ blob: src.blob, side: 'F' }], sr.lines, s.defaultCountry, sr.engine);
+        await finish(d, [{ blob: src.blob, side: 'F' }], sr.lines, s.defaultCountry, sr.engine, { hand: sr.hand }); // v0.25: hand
         return;
       }
       for (const [i, r] of regions.entries()) {
@@ -206,7 +209,7 @@ async function processDraft(d: Draft) {
         const shifted = r.lines.map((l) => ({ ...l, x: l.x - box.x, y: l.y - box.y }));
         // v0.2: await finish(child, [{ blob: crop, side: 'F' }], shifted, s.defaultCountry);
         const sr = await smartRead(crop, shifted, s.smartScan ?? 'auto');
-        await finish(child, [{ blob: crop, side: 'F' }], sr.lines, s.defaultCountry, sr.engine);
+        await finish(child, [{ blob: crop, side: 'F' }], sr.lines, s.defaultCountry, sr.engine, { hand: sr.hand }); // v0.25: hand
       }
       await db.drafts.delete(d.id); // the cut-out cards replace the group photo
       return;
@@ -216,6 +219,7 @@ async function processDraft(d: Draft) {
     const all: OcrLine[] = [];
     let yOff = 0;
     let engine = OCR_ENGINE;
+    let hand = false; // v0.25: a side was handwriting
     for (const [i, p] of prepared.entries()) {
       await setStep(d.id, prepared.length > 1 ? `Reading side ${i + 1} of ${prepared.length}` : 'Reading card');
       // v0.2: const { lines, height } = await ocrImage(p.blob);
@@ -231,13 +235,15 @@ async function processDraft(d: Draft) {
       p.blob = r0.blob;
       const sr = up.vision ? { lines: r0.lines, engine: VISION_ENGINE } : await smartRead(r0.blob, r0.lines, s.smartScan ?? 'auto');
       if (sr.engine !== OCR_ENGINE) { engine = sr.engine; await setStep(d.id, 'Reading handwriting'); }
+      if ('hand' in sr && sr.hand) hand = true; // v0.25
       const lines = sr.lines;
       const height = r0.height;
       all.push(...lines.map((l) => ({ ...l, y: l.y + yOff })));
       yOff += height + 50;
     }
     // v0.2: await finish(d, prepared.map((p) => ({ blob: p.blob, side: p.side })), all, s.defaultCountry);
-    await finish(d, prepared.map((p) => ({ blob: p.blob, side: p.side })), all, s.defaultCountry, engine);
+    // v0.25: await finish(d, prepared.map((p) => ({ blob: p.blob, side: p.side })), all, s.defaultCountry, engine);
+    await finish(d, prepared.map((p) => ({ blob: p.blob, side: p.side })), all, s.defaultCountry, engine, { hand });
   } catch (e) {
     const err = String((e as Error)?.message ?? e);
     await db.drafts.update(d.id, {
@@ -271,14 +277,15 @@ async function readPeople(d: Draft, up: { blob: Blob; width: number; height: num
     const shifted = group.map((l) => ({ ...l, x: l.x - box.x, y: l.y - box.y }));
     const sr = await smartRead(crop, shifted, s.smartScan ?? 'auto');
     await finish(child, [{ blob: crop, side: 'F' }], sr.lines, s.defaultCountry, sr.engine,
-      { whole, note: `person ${i + 1} of ${people.length} on one photo - please check the details are theirs` });
+      { whole, note: `person ${i + 1} of ${people.length} on one photo - please check the details are theirs`, hand: sr.hand }); // v0.25: hand
   }
   await db.drafts.delete(d.id); // the people replace the photo
 }
 
 // v0.4: async function finish(d: Draft, imgs: { blob: Blob; side: Side }[], lines: OcrLine[], defaultCountry: string) {
 // v0.24: extra = the whole card's reading (shared details) and a note, for a photo with several people
-async function finish(d: Draft, imgs: { blob: Blob; side: Side }[], lines: OcrLine[], defaultCountry: string, engine: string = OCR_ENGINE, extra?: { whole?: Partial<Lead>; note?: string }) {
+// v0.25: extra.hand = read as handwriting (Source Type)
+async function finish(d: Draft, imgs: { blob: Blob; side: Side }[], lines: OcrLine[], defaultCountry: string, engine: string = OCR_ENGINE, extra?: { whole?: Partial<Lead>; note?: string; hand?: boolean }) {
   const parsed = parseCard(lines);
   // v0.3: many cards carry a QR code (often a vCard). Its data is exact, so it is used first; OCR fills the rest.
   let fromCodes: Partial<Lead> = {};
@@ -315,7 +322,9 @@ async function finish(d: Draft, imgs: { blob: Blob; side: Side }[], lines: OcrLi
       const f0 = (await applyFixes(mergeLeadFields(fromCodes, fromCard))).fields;
       const f = extra?.whole ? fillShared(f0, extra.whole) : f0;
       const checks = [...(extra?.note ? [extra.note] : []), ...qrChecks(fromCodes, fromCard), ...(fromCard.checks ?? [])];
-      return checks.length ? { ...f, checks } : f;
+      // v0.24: return checks.length ? { ...f, checks } : f;
+      const kind = { sourceType: sourceTypeOf({ badge: parsed.badge, handwritten: extra?.hand }), scanConfidence: confidenceOf(lines, f) }; // v0.25
+      return checks.length ? { ...f, ...kind, checks } : { ...f, ...kind };
     })(),
     unused: [...codeNotes, ...parsed.unused],
     // v0.4: engine: OCR_ENGINE,
@@ -350,7 +359,9 @@ export async function scanCardNow(photo: Blob): Promise<{ fields: Partial<Lead>;
   // v0.24: const f = (await applyFixes(mergeLeadFields(fromCodes, fromCard))).fields;
   // v0.24: const checks = [...qrChecks(fromCodes, fromCard), ...(fromCard.checks ?? [])];
   const f0 = (await applyFixes(mergeLeadFields(fromCodes, fromCard))).fields;
-  const f = people.length > 1 ? fillShared(f0, cardToLead(parseCard(up.lines), s.defaultCountry, 'ocr')) : f0;
+  // v0.25: const f = people.length > 1 ? fillShared(...) : f0;
+  const f1 = people.length > 1 ? fillShared(f0, cardToLead(parseCard(up.lines), s.defaultCountry, 'ocr')) : f0;
+  const f = { ...f1, sourceType: sourceTypeOf({ badge: parsed.badge, handwritten: 'hand' in sr && sr.hand }), scanConfidence: confidenceOf(sr.lines, f1) }; // v0.25
   const many = people.length > 1 ? [`this photo has ${people.length} people - only the first is filled in, scan the others from the Scan screen`] : [];
   const checks = [...many, ...qrChecks(fromCodes, fromCard), ...(fromCard.checks ?? [])];
   const card: DraftCard = { blob: r0.blob, side: 'F', thumb: await thumbnail(r0.blob).catch(() => undefined), ocrText: parsed.rawText, dHash: await dHashBlob(r0.blob).catch(() => undefined) };

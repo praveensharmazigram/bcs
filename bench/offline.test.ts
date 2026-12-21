@@ -13,7 +13,7 @@ import type { OcrLine } from '../src/parse/types';
 
 const LINES = 'bench/results/lines.json';
 
-it.skipIf(!existsSync(LINES))('offline reading bench', () => {
+it.skipIf(!existsSync(LINES))('offline reading bench', async () => { // v0.25: async
   const truth: Record<string, TruthContact[]> = JSON.parse(readFileSync('bench/truth.json', 'utf8'));
   const saved: Record<string, OcrLine[]> = JSON.parse(readFileSync(LINES, 'utf8'));
   const rows = Object.entries(saved).map(([card, lines]) => {
@@ -27,6 +27,14 @@ it.skipIf(!existsSync(LINES))('offline reading bench', () => {
   for (const r of rows) {
     const bad = BENCH_FIELDS.filter((k) => r.s[k] !== undefined && r.s[k]! < 1);
     if (bad.length) out.push(`${r.card}: ${bad.map((k) => `${k}=${JSON.stringify((r.got as Record<string, unknown>)[k === 'emails' || k === 'phones' ? k : k] ?? null)}`).join('  ')}`);
+  }
+  // v0.25: source type and confidence per card, against how well the card was actually read
+  const { sourceTypeOf, confidenceOf } = await import('../src/parse/readKind');
+  out.push('', 'Card  type  confidence  score');
+  for (const r of rows) {
+    const p = parseCard(saved[r.card]);
+    const vals = Object.values(r.s).filter((v): v is number => typeof v === 'number');
+    out.push(`${r.card}  ${sourceTypeOf({ badge: p.badge })}  ${confidenceOf(saved[r.card], cardToLead(p, 'IN', 'ocr'))}  ${Math.round((vals.reduce((a, b) => a + b, 0) / (vals.length || 1)) * 100)}%`);
   }
   writeFileSync('bench/results/offline.txt', out.join('\n'));
   console.log(out.slice(0, 2).join('\n'));

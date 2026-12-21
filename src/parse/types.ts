@@ -25,6 +25,8 @@ export interface ParsedCard {
   /** lines not used for any field; offered as suggestions */
   unused: string[];
   rawText: string;
+  /** v0.25: the card names the wearer's role (Delegate, Visitor ...): an event badge */
+  badge?: boolean;
 }
 
 /** Convert a 4-point polygon to an axis-aligned box. */

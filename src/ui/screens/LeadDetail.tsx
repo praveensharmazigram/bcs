@@ -1,5 +1,6 @@
 // Business Card Scanner (BCS) · © 2026 Praveen Sharma. All rights reserved.
 import { ScanChecks } from '../components/ScanChecks';
+import { SOURCE_LABEL, CONFIDENCE_LABEL } from '../../parse/readKind'; // v0.25
 import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/schema';
@@ -149,6 +150,9 @@ export default function LeadDetail({ leadId, tab = 'info', action }: { leadId: s
           {lead.opportunityType && <span className="tag">{lead.opportunityType}</span>}
           {lead.status && <span className="tag dim">{lead.status}</span>}
           {lead.eventName && <span className="tag dim">{lead.eventName}</span>}
+          {/* v0.25: what was scanned, and a low or medium reading flagged to look at */}
+          {lead.sourceType && lead.sourceType !== 'card' && <span className="tag dim">{SOURCE_LABEL[lead.sourceType]}</span>}
+          {lead.scanConfidence && lead.scanConfidence !== 'high' && <span className="tag warn">{CONFIDENCE_LABEL[lead.scanConfidence]} confidence</span>}
           {lead.duplicateOf && <span className="tag warn">merged into {lead.duplicateOf}</span>}
           <button className="tag add" onClick={() => setSheet('quick')}>＋ quality, type</button>
         </div>
@@ -221,6 +225,8 @@ export default function LeadDetail({ leadId, tab = 'info', action }: { leadId: s
             {row('Status', lead.status)}
             {row('Source', lead.source)}
             {row('Event', lead.eventName)}
+            {row('Scanned from', lead.sourceType && SOURCE_LABEL[lead.sourceType])}{/* v0.25 */}
+            {row('Reading confidence', lead.scanConfidence && CONFIDENCE_LABEL[lead.scanConfidence])}{/* v0.25 */}
             {row('Tags', lead.tags.join(', '))}
           </div>
           {custom.length > 0 && (

@@ -175,6 +175,7 @@ export function parseCard(input: OcrLine[]): ParsedCard {
   // v0.21: an event badge (Delegate, Visitor ...): its website is the event's, so it says nothing about the person's company
   const badge = cands.some((c) => /^(delegate|visitor|speaker|exhibitor|badge\b.*|media|vip)$/i.test(c.text.trim()));
   if (badge) sld = '';
+  if (badge) out.badge = true; // v0.25: shown as the Source Type
 
   // company
   // v0.21: fix = the word that is the domain name with a reading slip ("Induslnd" -> "Indusind"), put right when chosen

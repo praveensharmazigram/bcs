@@ -6,6 +6,7 @@
  */
 import type { Row } from './columns';
 import { APP_VERSION } from '../../version';
+import { SOURCE_LABEL, CONFIDENCE_LABEL } from '../../parse/readKind'; // v0.25
 
 export interface SumItem { metric: string; value: number; share?: number }
 export interface SumSection { section: string; items: SumItem[] }
@@ -74,6 +75,9 @@ export function buildSummary(rows: Row[], opts: { scope: string; voiceByLead?: M
       { section: 'Leads', items: withShare(leads) },
       { section: 'Contacts', items: contacts },
       { section: 'By quality', items: withShare(quality) },
+      // v0.25: what was scanned and how sure the reading is (Card Scanner); leads typed by hand have neither
+      { section: 'By source type', items: withShare(breakdown(rows.filter((r) => r.lead.sourceType), (r) => SOURCE_LABEL[r.lead.sourceType!], '')) },
+      { section: 'By confidence', items: withShare(breakdown(rows.filter((r) => r.lead.scanConfidence), (r) => CONFIDENCE_LABEL[r.lead.scanConfidence!], '')) },
       { section: 'By opportunity type', items: withShare(breakdown(rows, (r) => r.lead.opportunityType, 'Not set')) },
       { section: 'By event', items: withShare(breakdown(rows, (r) => r.lead.eventName, 'No event', 15)) },
       { section: 'By lead source', items: withShare(breakdown(rows, (r) => r.lead.source, 'Not set', 15)) },

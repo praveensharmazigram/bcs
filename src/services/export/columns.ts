@@ -1,5 +1,6 @@
 // Business Card Scanner (BCS) · © 2026 Praveen Sharma. All rights reserved.
 import type { Lead, Note, Card, CustomFieldDef } from '../../db/types';
+import { SOURCE_LABEL, CONFIDENCE_LABEL } from '../../parse/readKind'; // v0.25
 
 export interface Col { key: string; header: string; width?: number; kind?: 'text' | 'link' | 'mail' | 'date' | 'picklist'; get: (r: Row) => string }
 export interface Row { lead: Lead; notes: Note[]; cards: Card[] }
@@ -51,7 +52,10 @@ export const BUILTIN_COLS: Record<string, Omit<Col, 'key'>> = {
   postalCode: { header: 'Postal Code', get: (r) => r.lead.address?.postalCode ?? '' },
   checks: { header: 'Checks', width: 40, get: (r) => (r.lead.checks ?? []).join('; ') },
   needsReview: { header: 'Need Review', get: (r) => (r.lead.checks?.length || r.lead.missingFields.length ? 'Yes' : 'No') },
-  handwritten: { header: 'Handwritten Note', width: 40, get: (r) => r.notes.filter((n) => n.kind === 'handwritten').map((n) => n.text).join(' | ') }
+  handwritten: { header: 'Handwritten Note', width: 40, get: (r) => r.notes.filter((n) => n.kind === 'handwritten').map((n) => n.text).join(' | ') },
+  // v0.25: Card Scanner's Source Type and Confidence
+  sourceType: { header: 'Source Type', get: (r) => (r.lead.sourceType ? SOURCE_LABEL[r.lead.sourceType] : '') },
+  scanConfidence: { header: 'Confidence', get: (r) => (r.lead.scanConfidence ? CONFIDENCE_LABEL[r.lead.scanConfidence] : '') }
 };
 
 /** Resolve the configured column list. '*custom' expands to all custom fields in exportOrder. */

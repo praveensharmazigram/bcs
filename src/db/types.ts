@@ -16,6 +16,9 @@ export interface EmailVal { value: string; primary?: boolean }
 export interface PhoneVal { e164: string; display: string; type: 'mobile' | 'work' | 'fax' | 'other'; ext?: string; primary?: boolean }
 export interface Address { line1?: string; line2?: string; city?: string; state?: string; postalCode?: string; country?: string }
 
+export type SourceType = 'card' | 'badge' | 'handwritten'; // v0.25
+export type ScanConfidence = 'high' | 'medium' | 'low'; // v0.25
+
 export interface Lead extends BaseRec {
   leadId: string;
   prefix?: string;
@@ -45,6 +48,10 @@ export interface Lead extends BaseRec {
   followSkip?: string[];
   /** v0.15: what the scan changed or doubted (country code added, postcode moved out of State, QR differs...), Card Scanner style */
   checks?: string[];
+  /** v0.25: what was scanned: printed card, event badge or handwritten paper (Card Scanner's Source Type) */
+  sourceType?: SourceType;
+  /** v0.25: how sure the reading is (Card Scanner's Confidence) */
+  scanConfidence?: ScanConfidence;
   /** v0.6: when each field was last changed (field name, or customFields.<key>), for merging edits from other phones */
   clocks?: Record<string, number>;
   // search / duplicate keys (computed on save)

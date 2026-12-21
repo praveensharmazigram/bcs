@@ -2,7 +2,7 @@
 
 Requests waiting to be built, in the order they came in. Move an item to the README "What's new" list once it ships.
 
-## Planned (will do later) - status at v0.24, 2026-12-21
+## Planned (will do later) - status at v0.25, 2026-12-21
 One list of everything still open. Details are in the sections below. Nothing here is built until the owner says.
 
 | # | Item | Status | Section below |
@@ -11,7 +11,7 @@ One list of everything still open. Details are in the sections below. Nothing he
 | 2 | Hybrid reader: card text to a small offline language model with the Card Scanner rules (about 1 GB) | Will do later | v0.17 |
 | 3 | "Max" reading: bigger vision model as an optional download for strong phones | Will do later | v0.17 |
 | 4 | Weak spots: job titles, company, city, event badges done v0.21; still open: two people on one card, blurry or dark photos | Partly done | v0.17 |
-| 5 | All Card Scanner features in BCS (Zoho Cliq zip flow, master files, summary) | In progress: summary, contacts file, master columns done v0.23; several people per photo done v0.24; next: card/badge/handwritten type, confidence | Merge Card Scanner |
+| 5 | All Card Scanner features in BCS (Zoho Cliq zip flow, master files, summary) | In progress: summary, contacts file, master columns done v0.23; several people per photo done v0.24; source type and confidence done v0.25; next: summary picture, backup ZIP of original photos | Merge Card Scanner |
 | 6 | Image Sorter features as options (app-wide and per user) | Planned | Merge Card Scanner |
 | 7 | End result into Zoho CRM Leads module | Planned | Merge Card Scanner |
 | 8 | Online when available (better reading), offline always | Planned | Merge Card Scanner |
@@ -23,6 +23,11 @@ One list of everything still open. Details are in the sections below. Nothing he
 | 14 | Setup: one section for About and Help | Done v0.20 | Setup layout |
 | 15 | Setup: all sections visible (last 3 are collapsed now) | Done v0.20 | Setup layout |
 | 16 | Nova: slightly stronger shadow | Done v0.20 | Setup layout |
+
+## v0.25 (2026-12-21) - Card Scanner merge, part 3: source type and confidence
+- [x] Each scan is marked Card, Event Badge (a role like Delegate or Visitor is printed) or Handwritten (the handwriting reader was needed).
+- [x] Reading confidence High / Medium / Low: high when a name or company and a contact way read clearly and agree; a field not on the card does not lower it (Card Scanner rule). On real photos only the blurry card and one other are below high.
+- [x] Shown on the lead (tag for badge, handwritten and medium or low confidence; rows under Deal), as Source Type and Confidence columns in Export, and By source type / By confidence in the summary.
 
 ## v0.24 (2026-12-21) - Card Scanner merge, part 2: several people on one photo
 - [x] A photo with two or more people (two cards side by side, or one card naming two people) becomes one lead per person, cut between their emails; shared company, website and address are filled in, and each lead gets a check "person 1 of 2 on one photo".
