@@ -2,18 +2,19 @@
 
 Requests waiting to be built, in the order they came in. Move an item to the README "What's new" list once it ships.
 
-## Start here next time (paused 2026-12-21 at v0.37)
+## Start here next time (paused 2026-12-21 at v0.38)
 - Everything built so far is pushed and live. Nothing is half-done.
 - Next: **UI review and fixes** (a UI designer flagged many issues, owner 2026-12-21): go screen by screen on a phone, list every issue, fix them. Then **P1 app performance**. Measure on a low-end Android phone first (app start, camera open, photo to lead, list scrolling, export), then fix the slowest step.
 - After that: card reading closer to Claude vision (94% now). Rules come only from the card itself, never fixed card details.
 - Reading bench: dev server, then /bench/index.html (add ?degrade=blur or ?degrade=dark); offline re-score: npx vitest run bench/offline.test.ts.
 
-## Planned (will do later) - status at v0.37, 2026-12-21
+## Planned (will do later) - status at v0.38, 2026-12-21
 One list of everything still open. Details are in the sections below. Nothing here is built until the owner says.
 
 | # | Item | Status | Section below |
 |---|---|---|---|
 | UI | **UI review**: a UI designer says the UI has many issues; review every screen on a phone, list the issues, fix them | Planned, next | v0.37 |
+| DEL | **Deleted data still kept in storage** (owner, 2026-12-21): deleting a lead only marks it deleted; its card photos, voice notes and notes stay. Free the space (photos, audio, scan drafts) while keeping a small delete marker so team sync still works; show storage used before and after | Planned | Deleted data |
 | P1 | **App performance first** (owner, 2026-12-21): fast start, fast scan-to-lead, smooth screens on low-end phones; measure, then fix the slowest parts | Planned, next | Performance |
 | 1 | Card reading as good as Claude vision, offline (now 94% on 29 real cards, was 53%); rules come only from the card itself, never fixed card details (owner rule) | In progress | v0.17; Card Scanner merge: agreed scope |
 | 2 | Hybrid reader: card text to a small offline language model with the Card Scanner rules (about 1 GB) | Will do later | v0.17 |
@@ -31,6 +32,12 @@ One list of everything still open. Details are in the sections below. Nothing he
 | 14 | Setup: one section for About and Help | Done v0.20 | Setup layout |
 | 15 | Setup: all sections visible (last 3 are collapsed now) | Done v0.20 | Setup layout |
 | 16 | Nova: slightly stronger shadow | Done v0.20 | Setup layout |
+
+## Deleted data (owner, 2026-12-21)
+- [ ] Found in the code: deleting a lead (and merging a duplicate) only sets deleted=1; its card photos, voice notes and notes stay in storage with their files.
+- [ ] Deleting one card or voice note empties its file but keeps a small record (needed so other phones learn about the delete).
+- [ ] Also check: scan drafts and their source photos after they become leads, cached thumbnails, the Review list.
+- [ ] Fix: on delete, remove the files and child records of the lead; keep only a tiny marker (id, deleted, time) for sync; clean old markers after every linked phone has synced; a "Free up space" line in Backup and safety showing storage before and after.
 
 ## v0.37 (2026-12-21) - Full lead info, company not a name, team WorkDrive folder
 - [x] Lead › Info shows every detail: full name, prefix, first and last name, title, department, company; email, phones, website, LinkedIn; street, city, state, postal code, country; deal; summary; lead ID, added and changed (when and by whom), counts of cards, notes and voice notes.
