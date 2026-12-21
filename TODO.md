@@ -2,7 +2,13 @@
 
 Requests waiting to be built, in the order they came in. Move an item to the README "What's new" list once it ships.
 
-## Planned (will do later) - status at v0.31, 2026-12-21
+## Start here next time (paused 2026-12-21 at v0.32)
+- Everything built so far is pushed and live. Nothing is half-done.
+- Next: **P1 app performance**. Measure on a low-end Android phone first (app start, camera open, photo to lead, list scrolling, export), then fix the slowest step.
+- After that: card reading closer to Claude vision (94% now). Rules come only from the card itself, never fixed card details.
+- Reading bench: dev server, then /bench/index.html (add ?degrade=blur or ?degrade=dark); offline re-score: npx vitest run bench/offline.test.ts.
+
+## Planned (will do later) - status at v0.32, 2026-12-21
 One list of everything still open. Details are in the sections below. Nothing here is built until the owner says.
 
 | # | Item | Status | Section below |
