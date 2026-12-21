@@ -2,7 +2,9 @@
 import type { ParsedCard } from './types';
 import type { Lead, FieldSource } from '../db/types';
 import { normalizePhone, splitName, normalizeCompany, smartCase } from '../services/normalize';
-import { countryIso, tidyAddress } from '../services/geo';
+// v0.15: import { countryIso, tidyAddress } from '../services/geo';
+import { countryIso, tidyAddress, countryDisplay } from '../services/geo'; // v0.21
+import { parsePhoneNumberFromString } from 'libphonenumber-js/max'; // v0.21
 
 /** Map a parsed card onto lead fields (only fields that were found) with source + confidence. */
 export function cardToLead(p: ParsedCard, defaultCountry: string, from: FieldSource = 'ocr'): Partial<Lead> {
@@ -45,6 +47,16 @@ export function cardToLead(p: ParsedCard, defaultCountry: string, from: FieldSou
     lead.address = t.address;
     checks.push(...t.notes);
     src('address', p.confidence.address);
+  }
+  // v0.21: still no country: the country of a phone number printed with its code (+65 -> Singapore), marked for checking
+  if (!lead.address?.country) {
+    const raw = p.phones.find((ph) => /^\s*(\+|00)/.test(ph.raw.replace(/^[^\d+]*/, '')))?.raw;
+    const iso = raw ? parsePhoneNumberFromString(raw.replace(/^[^\d+]*/, '').replace(/^00/, '+'))?.country : undefined;
+    const name = iso ? countryDisplay(iso) : '';
+    if (name) {
+      lead.address = { ...lead.address, country: name };
+      checks.push(`country '${name}' worked out from the phone code - please check it`);
+    }
   }
   if (checks.length) lead.checks = checks;
   return lead;

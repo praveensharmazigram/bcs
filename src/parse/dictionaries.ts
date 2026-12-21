@@ -10,7 +10,9 @@ export const TITLE_WORDS = [
   'junior', 'assistant', 'deputy', 'trainee', 'intern', 'designer', 'scientist', 'researcher', 'accountant', 'auditor',
   'advocate', 'lawyer', 'attorney', 'doctor', 'surgeon', 'professor', 'lecturer', 'teacher', 'agent', 'broker', 'strategist',
   'controller', 'secretary', 'treasurer', 'trustee', 'member', 'board', 'regional', 'national', 'global', 'country',
-  'territory', 'key account', 'account', 'relationship', 'product', 'project', 'program', 'programme', 'hr', 'it', 'qa'
+  'territory', 'key account', 'account', 'relationship', 'product', 'project', 'program', 'programme', 'hr', 'it', 'qa',
+  // v0.21: more C-level short forms and job words seen on real cards
+  'vice', 'general', 'cpo', 'cbo', 'cro', 'cdo', 'cxo', 'compliance', 'audit'
 ];
 
 export const COMPANY_WORDS = [

@@ -3,7 +3,8 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 // v0.9: import { readdirSync, rmSync } from 'node:fs';
-import { readdirSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
+// v0.19: import { readdirSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, rmSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -72,6 +73,25 @@ const splashVersion = {
   }
 };
 
+/** v0.21: dev server only: the reading bench posts its read lines here; saved to bench/results (kept out of git) */
+const benchSave = {
+  name: 'bcs-bench-save',
+  apply: 'serve' as const,
+  configureServer(server: { middlewares: { use: (path: string, fn: (req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse) => void) => void } }) {
+    server.middlewares.use('/__bench/save', (req, res) => {
+      if (req.method !== 'POST') { res.statusCode = 405; res.end(); return; }
+      let body = '';
+      req.on('data', (c) => { body += c; });
+      req.on('end', () => {
+        const dir = join(fileURLToPath(new URL('.', import.meta.url)), 'bench', 'results');
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(join(dir, 'lines.json'), body);
+        res.end('saved');
+      });
+    });
+  }
+};
+
 const demoEscapeFffd = {
   name: 'bcs-demo-escape-fffd',
   closeBundle() {
@@ -104,6 +124,7 @@ export default defineConfig({
   plugins: [
     react(),
     splashVersion, // v0.19
+    benchSave, // v0.21
     dropUnusedOrtWasm,
     // v0.9: ...(DEMO_BUILD ? [demoEntry] : []),
     // v0.9 fix: the preview is built as one HTML file, so it never has to load a second file

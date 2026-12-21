@@ -1,0 +1,54 @@
+// Business Card Scanner (BCS) · © 2026 Praveen Sharma. All rights reserved.
+// v0.21: reading rules added from the bench misses (made-up cards, same shapes as the real ones)
+import { describe, it, expect } from 'vitest';
+import { parseCard } from '../src/parse/cardParser';
+import { cardToLead } from '../src/parse/cardToLead';
+import type { OcrLine } from '../src/parse/types';
+
+let row = 0;
+const L = (text: string, h = 20): OcrLine => ({ text, x: 20, y: (row += 30), w: text.length * h * 0.5, h, score: 0.95 });
+const card = (...texts: (string | [string, number])[]) => { row = 0; return texts.map((t) => (Array.isArray(t) ? L(t[0], t[1]) : L(t))); };
+
+describe('reading rules v0.21', () => {
+  it('titles joined by a hyphen or & are titles', () => {
+    expect(parseCard(card(['Ravi Menon', 30], 'Vice President-IT', 'Kerala Microloans Ltd.', 'ravi.m@keralamicro.com')).title).toBe('Vice President-IT');
+    expect(parseCard(card(['Neha Joshi', 30], 'CPO&CO-FOUNDER', 'neha@quickloan.ai')).title).toBe('CPO&CO-FOUNDER');
+  });
+
+  it('a bracket line after the title joins it; a title only in brackets loses them', () => {
+    expect(parseCard(card(['Amit Rao', 30], 'General Manager', '(IT-Special Projects)', 'amit@example.co.in')).title).toBe('General Manager (IT-Special Projects)');
+    expect(parseCard(card(['Amit Rao', 30], '(Managing Partner)', 'amit@gmail.com')).title).toBe('Managing Partner');
+  });
+
+  it('a logo read with a slip is matched to the domain', () => {
+    expect(parseCard(card(['AVDILE', 60], 'Jupiter Block, Prestige Tech Park', 'Bengaluru 560103', 'info@andile.in')).company).toBe('Andile');
+  });
+
+  it('a company whose initials are the domain beats the logo text', () => {
+    const p = parseCard(card(['OSBI', 80], 'STATE BANKOF INDIA', ['Anil Gupta', 30], 'General Manager', 'anil.g@sbi.co.in'));
+    expect(p.company).toBe('STATE BANKOF INDIA');
+  });
+
+  it('a company name at the front of an address line is split off', () => {
+    const p = parseCard(card('raj.k@northbank.in', 'NORTH BANK Limited, Tower 2, 3rd Floor, Link Road', 'Andheri (East), Mumbai-400069'));
+    expect(p.company).toBe('NORTH BANK Limited');
+  });
+
+  it('on an event badge the event website does not give the company', () => {
+    const p = parseCard(card(['GLOBAL', 32], 'TECH', 'EXPO', ['Suresh Patil', 38], 'KumarRaoFinancialservices', 'Delegate', 'www.globaltechexpo.com'));
+    expect(p.company).toBe('Kumar Rao Financial services');
+    expect(p.fullName).toBe('Suresh Patil');
+  });
+
+  it('a line naming a known city is the address, not the name', () => {
+    const f = cardToLead(parseCard(card(['ZEVRA', 80], 'Whitefield Bengaluru', 'Karnataka, India', 'info@zevra.in')), 'IN');
+    expect(f.fullName).toBeUndefined();
+    expect(f.address?.city).toBe('Bengaluru');
+  });
+
+  it('country from the phone code when the card names none', () => {
+    const f = cardToLead(parseCard(card(['Mei Tan', 30], 'Principal Consultant', '+65 9123 4567', 'mei@lionadvisory.com')), 'IN');
+    expect(f.address?.country).toBe('Singapore');
+    expect(f.checks?.some((c) => c.includes('phone code'))).toBe(true);
+  });
+});

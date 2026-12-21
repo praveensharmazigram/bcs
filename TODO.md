@@ -2,15 +2,15 @@
 
 Requests waiting to be built, in the order they came in. Move an item to the README "What's new" list once it ships.
 
-## Planned (will do later) - status at v0.20, 2026-12-21
+## Planned (will do later) - status at v0.21, 2026-12-21
 One list of everything still open. Details are in the sections below. Nothing here is built until the owner says.
 
 | # | Item | Status | Section below |
 |---|---|---|---|
-| 1 | Card reading as good as Claude vision, offline (now 83% on 29 real cards, was 53%) | In progress | v0.17; Card Scanner merge: agreed scope |
+| 1 | Card reading as good as Claude vision, offline (now 93% on 29 real cards, was 53%) | In progress | v0.17; Card Scanner merge: agreed scope |
 | 2 | Hybrid reader: card text to a small offline language model with the Card Scanner rules (about 1 GB) | Will do later | v0.17 |
 | 3 | "Max" reading: bigger vision model as an optional download for strong phones | Will do later | v0.17 |
-| 4 | Weak spots: job titles, company, city, two people on one card, event badges, blurry or dark photos | Will do later | v0.17 |
+| 4 | Weak spots: job titles, company, city, event badges done v0.21; still open: two people on one card, blurry or dark photos | Partly done | v0.17 |
 | 5 | All Card Scanner features in BCS (Zoho Cliq zip flow, master files, summary) | Planned | Merge Card Scanner |
 | 6 | Image Sorter features as options (app-wide and per user) | Planned | Merge Card Scanner |
 | 7 | End result into Zoho CRM Leads module | Planned | Merge Card Scanner |
@@ -23,6 +23,14 @@ One list of everything still open. Details are in the sections below. Nothing he
 | 14 | Setup: one section for About and Help | Done v0.20 | Setup layout |
 | 15 | Setup: all sections visible (last 3 are collapsed now) | Done v0.20 | Setup layout |
 | 16 | Nova: slightly stronger shadow | Done v0.20 | Setup layout |
+
+## v0.21 (2026-12-21)
+- [x] Card reading 83% -> 93% on the 29-card bench: job title 67->91, company 72->91, city 71->90, country 71->93, name 88->92.
+- [x] Titles joined by '-' or '&' ("Vice President-IT", "CPO&CO-FOUNDER"); a bracket line after the title joins it.
+- [x] Company: logo text with a reading slip matched to the email/web domain; initials matching the domain (SBI); company name split off the front of an address line; glued words split.
+- [x] Event badges: the event's website no longer decides the company.
+- [x] City: a line naming a known city goes to the address, never the name. Country from the phone code when the card has none (marked for checking).
+- [x] Bench keeps the read lines, so rule changes are scored in seconds (bench/offline.test.ts, dev only).
 
 ## v0.20 (2026-12-21)
 - [x] Delete a lead from the lead page top bar (bin button) and from Edit lead, with an in-app check instead of a browser pop-up.

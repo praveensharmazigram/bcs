@@ -3,6 +3,7 @@ import type { OcrLine, ParsedCard, ParsedPhone } from './types';
 import { TITLE_WORDS, COMPANY_WORDS, ADDRESS_WORDS, DEPARTMENT_WORDS, PHONE_LABELS } from './dictionaries';
 // v0.14: import { normalizeEmail, normalizeWebsite, fixDigitSlips, domainOf, PUBLIC_MAIL_DOMAINS } from '../services/normalize';
 import { normalizeEmail, normalizeWebsite, fixDigitSlips, domainOf, PUBLIC_MAIL_DOMAINS, companyFromDomain } from '../services/normalize';
+import { cityInText } from '../data/cities'; // v0.21
 
 // v0.17: words that show a line is a label or a slogan, never a person's name ("Contact our team", "Visit us at")
 const NOT_NAME = new Set(['contact', 'visit', 'us', 'our', 'team', 'www', 'org', 'badge', 'delegate', 'visitor', 'speaker', 'exhibitor',
@@ -23,10 +24,44 @@ const COUNTRIES = ['India', 'United States', 'USA', 'U.S.A', 'United Kingdom', '
 const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9&.\- ]/g, ' ').split(/\s+/).filter(Boolean);
 const letters = (s: string) => (s.match(/[A-Za-z]/g) || []).length;
 const digits = (s: string) => (s.match(/\d/g) || []).length;
+// v0.14: const hasWord = (s: string, dict: string[]) => {
+// v0.14:   const w = words(s);
+// v0.14:   return w.filter((x) => dict.includes(x) || dict.includes(x.replace(/\.$/, ''))).length + dict.filter((d) => d.includes(' ') && s.toLowerCase().includes(d)).length;
+// v0.14: };
+// v0.21: words joined by '-' or '&' count too ("Vice President-IT", "Head-Operations", "CPO&CO-FOUNDER")
+const inDict = (x: string, dict: string[]) => dict.includes(x) || dict.includes(x.replace(/\.$/, ''));
 const hasWord = (s: string, dict: string[]) => {
   const w = words(s);
-  return w.filter((x) => dict.includes(x) || dict.includes(x.replace(/\.$/, ''))).length + dict.filter((d) => d.includes(' ') && s.toLowerCase().includes(d)).length;
+  return w.filter((x) => inDict(x, dict) || (/[-&]/.test(x) && x.split(/[-&]+/).some((p) => p && inDict(p, dict)))).length
+    + dict.filter((d) => d.includes(' ') && s.toLowerCase().includes(d)).length;
 };
+
+/** v0.21: edit distance, for logo text the reader got slightly wrong ("AVDILE" for andile.in) */
+function editDistance(a: string, b: string): number {
+  const row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0]; row[0] = i;
+    for (let j = 1; j <= b.length; j++) { const t = row[j]; row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; }
+  }
+  return row[b.length];
+}
+/** v0.21: close to the domain name, allowing a reading slip or two */
+const nearName = (x: string, sld: string) => {
+  if (x.length < 4 || sld.length < 4 || x === sld) return false;
+  const d = editDistance(x, sld);
+  return d <= (Math.min(x.length, sld.length) >= 5 ? 2 : 1) && d / Math.max(x.length, sld.length) <= 0.35;
+};
+const SMALL = new Set(['of', 'the', 'and', '&', 'for']);
+
+/** v0.21: one long glued word ("MotilalOswalFinancialservices") split back into words */
+function unglue(s: string): string {
+  if (/\s/.test(s.trim()) || s.length < 14 || (s.match(/[a-z][A-Z]/g) ?? []).length < 2) return s;
+  return s.replace(/([a-z])([A-Z])/g, '$1 $2').split(' ').map((w) => {
+    const lw = w.toLowerCase();
+    const end = COMPANY_WORDS.find((c) => c.length >= 5 && lw.endsWith(c) && lw.length - c.length >= 4);
+    return end ? w.slice(0, w.length - end.length) + ' ' + w.slice(w.length - end.length) : w;
+  }).join(' ');
+}
 
 function labelFor(prefix: string): ParsedPhone['label'] {
   const tail = prefix.slice(-14);
@@ -84,20 +119,35 @@ export function parseCard(input: OcrLine[]): ParsedCard {
       last = (m.index ?? 0) + m[0].length;
     }
     if (last) t = consumed + ' ' + fixed.slice(last);
-    const r = cleanRest(t);
+    // v0.14: const r = cleanRest(t);
+    const r = unglue(cleanRest(t)); // v0.21
     if (letters(r) >= 2) rest.push(r);
   }
 
   // ---- classify remaining lines ----
   const byText = new Map<string, OcrLine>();
   lines.forEach((l) => byText.set(cleanRest(l.text), l));
+  // v0.14: const cands: Cand[] = rest.map((text, i) => { const src = [...byText.entries()].find(([k]) => k.includes(text) || text.includes(k))?.[1]; return { i, text, h: src?.h ?? 0, y: src?.y ?? i }; });
+  // v0.21: byText keys are unglued the same way, so a split glued line still finds its height
+  lines.forEach((l) => { const k = unglue(cleanRest(l.text)); if (!byText.has(k)) byText.set(k, l); });
   const cands: Cand[] = rest.map((text, i) => { const src = [...byText.entries()].find(([k]) => k.includes(text) || text.includes(k))?.[1]; return { i, text, h: src?.h ?? 0, y: src?.y ?? i }; });
+  // v0.21: "YES BANK Limited, House, 3rd Floor, ..." - the company name at the front of an address line is its own line
+  for (const c of [...cands]) {
+    const k = c.text.indexOf(',');
+    if (k < 3) continue;
+    const head = c.text.slice(0, k).trim(), tail = c.text.slice(k + 1).trim();
+    if (!digits(head) && hasWord(head, COMPANY_WORDS) && digits(tail) && hasWord(head, ADDRESS_WORDS) === 0) {
+      c.text = tail;
+      cands.push({ i: cands.length, text: head, h: c.h, y: c.y - 0.01 });
+    }
+  }
   const hs = cands.map((c) => c.h).filter(Boolean).sort((a, b) => a - b);
   const medH = hs.length ? hs[Math.floor(hs.length / 2)] : 1;
   const used = new Set<number>();
 
   const domain = [...out.websites.map(domainOf), ...out.emails.map(domainOf)].find((d) => d && !PUBLIC_MAIL_DOMAINS.has(d));
-  const sld = domain ? domain.split('.')[0].replace(/[^a-z0-9]/g, '') : '';
+  // v0.14: const sld = domain ? domain.split('.')[0].replace(/[^a-z0-9]/g, '') : '';
+  let sld = domain ? domain.split('.')[0].replace(/[^a-z0-9]/g, '') : ''; // v0.21: cleared on event badges
   // v0.14: const localTokens = (out.emails[0]?.split('@')[0] ?? '').split(/[._-]+/).filter((x) => x.length > 1 && !/\d/.test(x));
   // v0.17: the first personal mailbox (not info@, sales@ ...) gives name hints
   const personal = out.emails.map((e) => e.split('@')[0]).find((l) => !GENERIC_MAIL.has(l.toLowerCase())) ?? '';
@@ -109,24 +159,45 @@ export function parseCard(input: OcrLine[]): ParsedCard {
   // is not an address just because it says "India"
   const addrScore = (s: string) =>
     (POSTAL_RES.some((re) => re.test(s)) ? 2 : 0) + Math.min(2, hasWord(s, ADDRESS_WORDS)) + (digits(s) && s.split(',').length >= 3 ? 1 : 0) + (COUNTRIES.some((c) => new RegExp(`\\b${c.replace('.', '\\.')}\\b`, 'i').test(s)) ? 1 : 0)
-    - (!digits(s) && (hasWord(s, COMPANY_WORDS) || hasWord(s, TITLE_WORDS)) ? 2 : 0);
+    - (!digits(s) && (hasWord(s, COMPANY_WORDS) || hasWord(s, TITLE_WORDS)) ? 2 : 0)
+    + (s.includes(',') && cityInText(s) ? 1 : 0) // v0.21: "Thapathali, Kathmandu, Nepal" has no postcode but names a known city
+    - (!digits(s) && !s.includes(',') ? 1 : 0); // v0.21: one plain line with no numbers or commas ("STATE BANKOF INDIA") is rarely an address
   const compact = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 
   // address lines
   const addr: Cand[] = [];
-  for (const c of cands) if (addrScore(c.text) >= 2 && letters(c.text) > 2) { addr.push(c); used.add(c.i); }
+  // v0.14: for (const c of cands) if (addrScore(c.text) >= 2 && letters(c.text) > 2) { addr.push(c); used.add(c.i); }
+  // v0.21: a line whose initials are the domain ("STATE BANKOF INDIA" for sbi.co.in) is the company, not an address
+  const initials = (t: string) => words(t).filter((w) => !SMALL.has(w)).map((w) => w[0]).join('');
+  for (const c of cands) if (addrScore(c.text) >= 2 && letters(c.text) > 2 && !(sld.length >= 2 && !digits(c.text) && initials(c.text) === sld)) { addr.push(c); used.add(c.i); }
+  // v0.21: a line naming a known city ("Indiranagar, Bengaluru", "Kadubeesanahalli Bengaluru") belongs to the address, not the name
+  for (const c of cands) if (!used.has(c.i) && cityInText(c.text) && !hasWord(c.text, COMPANY_WORDS) && !hasWord(c.text, TITLE_WORDS)) { addr.push(c); used.add(c.i); }
+  // v0.21: an event badge (Delegate, Visitor ...): its website is the event's, so it says nothing about the person's company
+  const badge = cands.some((c) => /^(delegate|visitor|speaker|exhibitor|badge\b.*|media|vip)$/i.test(c.text.trim()));
+  if (badge) sld = '';
 
   // company
-  let best: { c: Cand; s: number } | null = null;
+  // v0.21: fix = the word that is the domain name with a reading slip ("Induslnd" -> "Indusind"), put right when chosen
+  let best: { c: Cand; s: number; fix?: [string, string] } | null = null;
   for (const c of cands) {
     if (used.has(c.i)) continue;
     let s = hasWord(c.text, COMPANY_WORDS) * 2;
     const cc = compact(c.text);
+    let fix: [string, string] | undefined;
     if (sld && sld.length >= 3 && (cc.includes(sld) || (cc.length >= 4 && sld.includes(cc)))) s += 3;
+    // v0.21: close to the domain name ("AVDILE" for andile.in, "TRUEO" for trueid.in)
+    else if (sld) {
+      const tok = c.text.split(/\s+/).find((w) => nearName(compact(w), sld));
+      if (tok) { s += 3; fix = [tok, sld[0].toUpperCase() + sld.slice(1)]; }
+      // v0.21: the domain is the initials ("STATE BANKOF INDIA" for sbi.co.in)
+      const ws = words(c.text).filter((w) => !SMALL.has(w));
+      if (!tok && ws.length >= 2 && sld.length >= 2 && sld.length <= 5 && ws.map((w) => w[0]).join('') === sld) s += 4;
+    }
     if (hasWord(c.text, TITLE_WORDS) && !hasWord(c.text, COMPANY_WORDS)) s -= 2;
-    if (s > 0 && (!best || s > best.s || (s === best.s && c.h > best.c.h))) best = { c, s };
+    if (s > 0 && (!best || s > best.s || (s === best.s && c.h > best.c.h))) best = { c, s, fix };
   }
-  if (best) { out.company = best.c.text; out.confidence.company = Math.min(1, 0.5 + best.s * 0.1); used.add(best.c.i); }
+  // v0.14: if (best) { out.company = best.c.text; ... }
+  if (best) { out.company = best.fix ? best.c.text.replace(best.fix[0], best.fix[1]) : best.c.text; out.confidence.company = Math.min(1, 0.5 + best.s * 0.1); used.add(best.c.i); }
 
   // name
   // v0.14: let nb: { c: Cand; s: number } | null = null;
@@ -148,6 +219,7 @@ export function parseCard(input: OcrLine[]): ParsedCard {
     if (ws.length === 1 && !hit) s -= 1;
     if (lw.some((w) => NOT_NAME.has(w))) s -= 3; // v0.17
     if (sld && sld.length >= 4 && compact(c.text).includes(sld)) s -= 2; // v0.17: the brand name, not a person
+    if (out.company && compact(c.text).length >= 4 && compact(out.company).includes(compact(c.text))) s -= 3; // v0.21: part of the company name ("FundVizer")
     if (s >= 2 && (!nb || s > nb.s || (s === nb.s && c.h > nb.c.h))) nb = { c, s, hit };
   }
   // v0.17: a personal email like sumeet.rathi@ beats a weak guess that shares nothing with it
@@ -164,7 +236,11 @@ export function parseCard(input: OcrLine[]): ParsedCard {
   if (titleC.length) {
     // prefer lines right after the name
     titleC.sort((a, b) => Math.abs(a.i - (nb?.c.i ?? 0)) - Math.abs(b.i - (nb?.c.i ?? 0)));
-    out.title = titleC[0].text; used.add(titleC[0].i);
+    // v0.17: out.title = titleC[0].text; used.add(titleC[0].i);
+    out.title = titleC[0].text.replace(/^\((.*)\)$/, '$1').trim(); used.add(titleC[0].i); // v0.21: without wrapping brackets
+    // v0.21: the next line in brackets belongs to the title ("General Manager" + "(IT-Special Projects)")
+    const more = cands.find((c) => c.i === titleC[0].i + 1 && !used.has(c.i) && /^\(.*\)$/.test(c.text.trim()) && !digits(c.text));
+    if (more) { out.title += ' ' + more.text.trim(); used.add(more.i); }
     out.confidence.title = 0.75;
     const dep = cands.find((c) => !used.has(c.i) && hasWord(c.text, DEPARTMENT_WORDS) > 0);
     if (dep) { out.department = dep.text; used.add(dep.i); }
@@ -178,7 +254,8 @@ export function parseCard(input: OcrLine[]): ParsedCard {
     if (tall && !words(tall.text).some((w) => NOT_NAME.has(w))) { out.company = tall.text; out.confidence.company = 0.45; used.add(tall.i); }
   }
   // v0.17: still none: the company from the email or website domain (endiya.com -> Endiya), marked as a guess
-  if (!out.company && domain) {
+  // v0.21: not on an event badge (the domain is the event's)
+  if (!out.company && domain && !badge) {
     const guess = companyFromDomain(domain);
     if (guess) { out.company = guess; out.confidence.company = 0.35; }
   }

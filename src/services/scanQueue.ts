@@ -293,7 +293,8 @@ async function finish(d: Draft, imgs: { blob: Blob; side: Side }[], lines: OcrLi
  * v0.15: read one card photo straight away, for "Scan card" inside the lead form (no Review step).
  * Same steps as the queue: upright, cut to the card, smart scan when unsure, QR codes first, then the card text.
  */
-export async function scanCardNow(photo: Blob): Promise<{ fields: Partial<Lead>; card: DraftCard; engine: string; unused: string[] }> {
+// v0.17: export async function scanCardNow(photo: Blob): Promise<{ fields: Partial<Lead>; card: DraftCard; engine: string; unused: string[] }> {
+export async function scanCardNow(photo: Blob): Promise<{ fields: Partial<Lead>; card: DraftCard; engine: string; unused: string[]; lines: OcrLine[] }> {
   const s = await getSettings();
   const prepared = await downscale(photo, 1800);
   const up = await readUpright(prepared.blob);
@@ -311,7 +312,9 @@ export async function scanCardNow(photo: Blob): Promise<{ fields: Partial<Lead>;
   const f = (await applyFixes(mergeLeadFields(fromCodes, fromCard))).fields;
   const checks = [...qrChecks(fromCodes, fromCard), ...(fromCard.checks ?? [])];
   const card: DraftCard = { blob: r0.blob, side: 'F', thumb: await thumbnail(r0.blob).catch(() => undefined), ocrText: parsed.rawText, dHash: await dHashBlob(r0.blob).catch(() => undefined) };
-  return { fields: checks.length ? { ...f, checks } : f, card, engine: sr.engine, unused: [...codeNotes, ...parsed.unused] };
+  // v0.17: return { fields: checks.length ? { ...f, checks } : f, card, engine: sr.engine, unused: [...codeNotes, ...parsed.unused] };
+  // v0.21: the read lines too, so the reading bench can test rule changes without reading the photo again
+  return { fields: checks.length ? { ...f, checks } : f, card, engine: sr.engine, unused: [...codeNotes, ...parsed.unused], lines: sr.lines };
 }
 
 /** Look for the same card already saved on a lead (or waiting in another draft). */
