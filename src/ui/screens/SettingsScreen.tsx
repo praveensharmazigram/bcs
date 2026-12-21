@@ -65,7 +65,9 @@ export default function SettingsScreen() {
 
   // v0.15 (second pass): one page, every section always open, ordered by how often each is used.
   // The search still hides sections that do not match; the chips at the top jump to a section.
-  const SECS: [string, string][] = [['org', 'Organisation'], ['scan', 'Scanning'], ['form', 'Lead form'], ['voice', 'Voice'], ['ai', 'AI models'], ['ids', 'IDs and phone'], ['notify', 'Notifications'], ['look', 'Look'], ['data', 'Backup and data']];
+  // v0.26: const SECS: [string, string][] = [['org', 'Organisation'], ['scan', 'Scanning'], ['form', 'Lead form'], ['voice', 'Voice'], ['ai', 'AI models'], ['ids', 'IDs and phone'], ['notify', 'Notifications'], ['look', 'Look'], ['data', 'Backup and data']];
+  // v0.26: each setting in one place only: backup, restore and reset live on the Backup screen, your name and phone name in Profile
+  const SECS: [string, string][] = [['org', 'Organisation'], ['scan', 'Scanning'], ['form', 'Lead form'], ['voice', 'Voice'], ['ai', 'AI models'], ['ids', 'Lead IDs'], ['notify', 'Notifications'], ['look', 'Look']];
   const S = (id: string, icon: string, title: string, sub: string, words: string, body: React.ReactNode) => {
     const hit = !q || (title + ' ' + sub + ' ' + words).toLowerCase().includes(q.toLowerCase());
     if (!hit) return null;
@@ -90,15 +92,17 @@ export default function SettingsScreen() {
       </div>
       {!q && <nav className="set-jump" aria-label="Go to a section">{SECS.map(([id, l]) => <button key={id} className="chip" onClick={() => document.getElementById('set-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{l}</button>)}</nav>}
 
-      {S('org', 'team', 'Organisation and event', 'Company, current event and phone country', 'organisation company event country name profile', <>
+      {/* v0.26: {S('org', 'team', 'Organisation and event', 'Company, current event and phone country', 'organisation company event country name profile', <> */}
+      {S('org', 'team', 'Organisation and event', 'Company, current event and phone country', 'organisation company event country', <>
 
         {txt('orgName', 'Organisation name', 'used in export file names')}
         {txt('currentEvent', 'Current event', 'auto-added to new leads')}
         {txt('defaultCountry', 'Default phone country', 'ISO code, e.g. IN, US, AE')}
-        <button className="btn wide" onClick={() => go('profile')}><Icon name="pen" size={18} /> Your name and email: Profile</button>
+        {/* v0.26: Profile has its own place (the card at the top of Setup): <button className="btn wide" onClick={() => go('profile')}><Icon name="pen" size={18} /> Your name and email: Profile</button> */}
             </>)}
 
-      {S('scan', 'scan', 'Scanning and duplicates', 'After each scan, smart scan and duplicates', 'scan card camera smart duplicate block warn merge after', <>
+      {/* v0.26: {S('scan', 'scan', 'Scanning and duplicates', 'After each scan, smart scan and duplicates', 'scan card camera smart duplicate block warn merge after', <> */}
+      {S('scan', 'scan', 'Scanning and duplicates', 'After each scan, smart scan, duplicates and what BCS has learned', 'scan card camera smart duplicate block warn merge after learned corrections', <>
 
         <label className="check"><input type="checkbox" checked={s?.askAfterScan !== false} onChange={(e) => void db.settings.update('settings', { askAfterScan: e.target.checked })} /> Ask for a note, voice note, lead quality and opportunity type right after each scan (saved as you go)</label>
         {/* v0.15: no Review step for cards that read well */}
@@ -115,6 +119,8 @@ export default function SettingsScreen() {
             <option value="warn">Warn (allow saving separately)</option>
             <option value="auto-merge">Warn now; auto-merge comes with sync (phase 6)</option>
           </select></label>
+        {/* v0.26: the corrections BCS learned are about scanning, so they sit here (were under Backup and data) */}
+        <LearnSettings />
             </>)}
 
       {S('form', 'edit', 'Lead form', 'Required fields, dropdown values and custom fields', 'required fields dropdown picklist custom field quality status source rules lead source', <>
@@ -179,11 +185,12 @@ export default function SettingsScreen() {
         <ModelsPanel />
             </>)}
 
-      {S('ids', 'qr', 'Lead IDs and this phone', 'ID prefix, device code and name, card photo names', 'lead id prefix device code name file name pattern phone', <>
+      {/* v0.26: {S('ids', 'qr', 'Lead IDs and this phone', 'ID prefix, device code and name, card photo names', 'lead id prefix device code name file name pattern phone', <> */}
+      {S('ids', 'qr', 'Lead IDs and file names', 'ID prefix, device code and card photo names', 'lead id prefix device code file name pattern phone', <>
 
         {txt('leadIdPrefix', 'Lead ID prefix')}
         {txt('deviceCode', 'Device code', '4 characters, unique per phone')}
-        {txt('deviceName', 'Device name')}
+        {/* v0.26: the phone's name is set in Profile only: {txt('deviceName', 'Device name')} */}
         <p className="muted small mono">Next ID looks like {formatLeadId(s.leadIdPrefix, yymmdd(), s.deviceCode, (s.seqDate === yymmdd() ? s.seq : 0) + 1)}</p>
         {txt('fileNamePattern', 'Card file name pattern', 'tokens {leadId} {company} {name} {n} {side} {event} {date}')}
         <p className="muted small mono">{cardFileName(s.fileNamePattern, { leadId: formatLeadId(s.leadIdPrefix, yymmdd(), s.deviceCode, 1), company: 'Acme Corp', name: 'Ravi Kumar', n: 1, side: 'F', event: s.currentEvent })}</p>
@@ -217,14 +224,14 @@ export default function SettingsScreen() {
         <label className="check"><input type="checkbox" checked={vibrateOn()} onChange={(e) => { setLook({ vibrate: e.target.checked }); if (e.target.checked) buzz(20); }} /> Short vibration on taps (Android; iPhone does not allow it for web apps)</label>
             </>)}
 
+      {/* v0.26: Backup and data section removed: backup, restore and reset are on the Backup screen (Setup > Data), learned corrections under Scanning.
       {S('data', 'check', 'Backup and data', 'Backup, restore, reset and what BCS has learned', 'backup restore reset clear data learned delete', <>
-
         <button className="btn wide" onClick={() => go('backup')}><Icon name="check" size={18} /> Backup and safety: back up, restore, reminders</button>
         <ResetPanel />
         <LearnSettings />
-            </>)}
+            </>)} */}
 
-      <p className="muted small center">App version {APP_VERSION} · all data stays on this device.</p>
+      {/* v0.26: the version is shown once, in Setup > About and help: <p className="muted small center">App version {APP_VERSION} · all data stays on this device.</p> */}
     </div>
   );
 }

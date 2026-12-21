@@ -68,7 +68,8 @@ export async function exportSyncFile(d: LeadDB = db, onProgress?: (done: number,
   zip.file('bcs-sync.json', JSON.stringify({ ...meta, data, settings: prefs }));
   zip.file('README.txt', [
     'Business Card Scanner (BCS) sync and backup file.',
-    'Open BCS on the other phone, go to More > Team and backup, and choose "Import sync or backup file".',
+    // v0.26: 'Open BCS on the other phone, go to More > Team and backup, and choose "Import sync or backup file".',
+    'Open BCS on the other phone, go to Setup > Team, and choose "Import sync file".',
     'Importing merges with the leads already on that phone; nothing there is deleted.'
   ].join('\r\n'));
   const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' });

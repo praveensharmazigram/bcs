@@ -2,7 +2,7 @@
 
 Requests waiting to be built, in the order they came in. Move an item to the README "What's new" list once it ships.
 
-## Planned (will do later) - status at v0.26, 2026-12-21
+## Planned (will do later) - status at v0.27, 2026-12-21
 One list of everything still open. Details are in the sections below. Nothing here is built until the owner says.
 
 | # | Item | Status | Section below |
@@ -23,6 +23,11 @@ One list of everything still open. Details are in the sections below. Nothing he
 | 14 | Setup: one section for About and Help | Done v0.20 | Setup layout |
 | 15 | Setup: all sections visible (last 3 are collapsed now) | Done v0.20 | Setup layout |
 | 16 | Nova: slightly stronger shadow | Done v0.20 | Setup layout |
+
+## v0.27 (2026-12-21) - Setup rearranged, each place once
+- [x] Setup: profile card, then Leads (Review, Duplicates, Card gallery, Reports), Export and share (Export, QR maker), Team and data (Team, Backup and safety), App (Settings, Install), About and help. Tiles and shortcut grid removed; their counts are on the rows.
+- [x] Settings: no Profile button, phone name or reset/backup here any more (Profile and Backup own them); What BCS has learned moved under Scanning; version shown only in About.
+- [x] Backup no longer repeats Install; Team is just Team, with a Sync file (backup lives in Backup).
 
 ## v0.26 (2026-12-21) - Card Scanner merge, part 4: summary picture and card photos
 - [x] Summary picture: the main numbers and the top values of each breakdown as one PNG in the app's colours, to share in a chat or mail (Export, and Reports > Share summary as picture).

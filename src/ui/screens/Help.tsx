@@ -97,7 +97,7 @@ const SECTIONS: Sec[] = [
     'Companies, titles and events you use are suggested as you type, and the opportunity types you pick most come first.',
     'Phrases you write often in notes ("send brochure", "call next week") appear as one-tap chips under the note box.',
     'Words you correct in voice transcripts are corrected in later transcripts.',
-    'This is personal tuning kept on this phone only. It is not shared, synced or uploaded. See or reset it in Settings > What BCS has learned.'] },
+    'This is personal tuning kept on this phone only. It is not shared, synced or uploaded. See or reset it in Settings > Scanning and duplicates (What BCS has learned).'] },
   { id: 'online', icon: 'globe', title: 'Online and offline', body: [
     'The pill at the top shows online or offline. BCS never waits for the internet: scanning, notes, voice, search, export and teamwork on the same Wi-Fi all work offline.',
     'When the phone is online, BCS quietly updates itself and finishes downloading the AI model files you chose in Settings. Nothing stops when the connection drops.'] }

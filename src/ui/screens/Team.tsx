@@ -131,7 +131,8 @@ export default function Team() {
     <div className="screen">
       {/* v0.11: back to the Menu tab */}
       <button className="link back" onClick={() => { location.hash = '#/more'; }}>‹ Menu</button>
-      <h1>Team and backup</h1>
+      {/* v0.26: <h1>Team and backup</h1> (backup has its own place: Setup > Data) */}
+      <h1>Team</h1>
       {/* v0.11: no pairing while the app runs on sample data */}
       {inDemoMode() && <p className="note">Pairing is off in the demo, so sample leads never reach a teammate's phone. Exit the demo from the Menu to pair phones.</p>}
       {/* v0.9: preview build only */}
@@ -202,7 +203,8 @@ export default function Team() {
       {step.k === 'host-show' && (
         <div className="panel">
           <b>Step 1 of 2: let the other phone scan this</b>
-          <p className="muted small">On the other phone open More, then Team and backup, then Join.</p>
+          {/* v0.26: <p className="muted small">On the other phone open More, then Team and backup, then Join.</p> */}
+          <p className="muted small">On the other phone open Setup, then Team, then Join.</p>
           <TeamQr text={step.code} />
           <button className="btn primary wide" onClick={() => setStep({ k: 'host-scan', accept: step.accept, cancel: step.cancel })}>Next: scan their reply</button>
           <PasteBox label="Paste their reply code instead" onCode={(t) => void onHostScan(t)} />
@@ -238,11 +240,12 @@ export default function Team() {
       )}
 
       <div className="panel">
-        <b>Sync file and backup</b>
-        <p className="muted small">For phones that cannot connect, or to keep a backup: make a file with every lead, card photo and voice note, and send it by any means (cable, Bluetooth share, memory card). Importing merges with what the phone already has, so nothing is deleted.</p>
+        {/* v0.26: <b>Sync file and backup</b> ... "For phones that cannot connect, or to keep a backup: make a file ..." */}
+        <b>Sync file</b>
+        <p className="muted small">For phones that cannot connect: make a file with every lead, card photo and voice note, and send it by any means (cable, Bluetooth share, memory card). Importing merges with what the phone already has, so nothing is deleted.</p>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button className="btn" onClick={exportFile} disabled={!!fileBusy}>Make sync or backup file</button>
-          <label className="btn">Import sync or backup file<input type="file" accept=".zip,application/zip" hidden onChange={(e) => { void importFile(e.target.files?.[0]); e.currentTarget.value = ''; }} /></label>
+          <button className="btn" onClick={exportFile} disabled={!!fileBusy}>Make sync file</button>{/* v0.26: was "Make sync or backup file" */}
+          <label className="btn">Import sync file{/* v0.26: was "Import sync or backup file" */}<input type="file" accept=".zip,application/zip" hidden onChange={(e) => { void importFile(e.target.files?.[0]); e.currentTarget.value = ''; }} /></label>
         </div>
         {fileBusy && <p className="muted small">{fileBusy}</p>}
       </div>

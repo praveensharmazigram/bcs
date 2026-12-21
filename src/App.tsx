@@ -232,47 +232,30 @@ function More({ toReview }: { toReview: number }) {
         </div>
         <Icon name="chevron" size={18} className="muted" />
       </button>
-      {/* v0.15: what needs attention at a glance, then one-tap shortcuts */}
-      <div className="setup-tiles">
-        <button className={'setup-tile' + (toReview ? ' hot' : '')} onClick={() => go('review')}><b>{toReview}</b><span>To review</span></button>
-        <button className={'setup-tile' + (dups ? ' warn' : '')} onClick={() => go('duplicates')}><b>{dups}</b><span>Duplicates</span></button>
-        <button className="setup-tile" onClick={() => go('leads')}><b>{leadCount}</b><span>Leads</span></button>
-        <button className={'setup-tile' + (lastBackup ? '' : ' warn')} onClick={() => go('backup')}><b>{lastBackup ? ago(lastBackup) : 'never'}</b><span>Last backup</span></button>
-      </div>
-      <div className="setup-grid">
-        {([['reports', 'history', 'Reports'], ['export', 'export', 'Export'], ['backup', 'check', 'Backup'], ['settings', 'settings', 'Settings'], ['team', 'team', 'Team'], ['codes', 'qr', 'QR maker'], ['profile', 'pen', 'Profile'], ['help', 'note', 'Help']] as const).map(([to, ic, l]) => (
-          <button key={to} className="setup-q" onClick={() => go(to)}><span className="setup-q-ic"><Icon name={ic} /></span>{l}</button>
-        ))}
-      </div>
-      {/* v0.14: four open groups (Work, Safety, Tools, App), each an <h2> over a <div className="mgroup">.
-          v0.15: the same items in groups that fold; only Work, the one used most, starts open. */}
-      {section('Work', true,
+      {/* v0.26: each place once (owner: no duplicates). The tiles, the shortcut grid and the repeated rows are gone;
+          their counts sit on the rows. Theme lives in Settings > Look, your profile in the card above. Old layout kept below the function. */}
+      {section('Leads', true,
         <>
           {item('review', 'inbox', 'Scans to review', 'Check scanned cards and save them as leads', toReview)}
           {item('duplicates', 'dup', 'Duplicates', 'Merge or keep leads that look the same', dups)}
-          {item('team', 'team', 'Team and backup', 'Work together offline, back up and restore')}
-          {item('reports', 'history', 'Reports', 'Dashboard, charts and stats, with export')}
-        </>)}
-      {section('Safety', false,
-        <>
-          {item('backup', 'check', 'Backup and safety', 'Back up, restore, storage and what survives what')}
-          {/* v0.15: restore and reset are easy to find */}
-          {item('backup', 'history', 'Restore from a backup', 'Bring leads back from a backup file')}
-          {item('backup', 'trash', 'Reset and clear', 'Reset settings, clear data or backups, start fresh')}
-          {item('install', 'plus', 'Install app', 'Add BCS to your home screen')}
-        </>)}
-      {section('Tools', false,
-        <>
-          {item('export', 'export', 'Export', 'CSV, Excel and ZIP with card photos')}
-          {item('codes', 'qr', 'QR and barcode maker', 'Make a code for any text or contact')}
           {item('cards', 'cards', 'Card gallery', 'Every card photo, named after its lead')}
+          {item('reports', 'history', 'Reports', `Dashboard, charts and team numbers · ${leadCount} leads`)}
         </>)}
-      {section('App', false,
+      {section('Export and share', true,
         <>
-          <ThemeRow />
-          {item('settings', 'settings', 'Settings', 'Look, fields, lead IDs, AI models, duplicates')}
-          {item('profile', 'pen', 'Profile', 'Your name on every lead and card you add or change')}
-          {/* v0.19: help and demo sat here; v0.20 moved them to About and help below */}
+          {item('export', 'export', 'Export', 'Excel, CSV, ZIP, summary, contacts, card photos, Zoho')}
+          {item('codes', 'qr', 'QR and barcode maker', 'Make a code for any text or contact')}
+        </>)}
+      {/* v0.26: Team and Data, one row each, share a section */}
+      {section('Team and data', true,
+        <>
+          {item('team', 'team', 'Team', 'Link phones and share leads offline')}
+          {item('backup', 'check', 'Backup and safety', `Back up, restore, reset · last backup ${lastBackup ? ago(lastBackup) + ' ago' : 'never'}`)}
+        </>)}
+      {section('App', true,
+        <>
+          {item('settings', 'settings', 'Settings', 'Organisation, scanning, lead form, voice, AI models, look')}
+          {item('install', 'plus', 'Install app', 'Add BCS to your home screen')}
         </>)}
       {/* v0.20: one section for About and Help together */}
       {section('About and help', true,
@@ -290,6 +273,50 @@ function More({ toReview }: { toReview: number }) {
     </div>
   );
 }
+
+// ---- v0.26: the Setup layout before each place was listed once (kept for reference) ----
+// v0.26:       {/* v0.15: what needs attention at a glance, then one-tap shortcuts */}
+// v0.26:       <div className="setup-tiles">
+// v0.26:         <button className={'setup-tile' + (toReview ? ' hot' : '')} onClick={() => go('review')}><b>{toReview}</b><span>To review</span></button>
+// v0.26:         <button className={'setup-tile' + (dups ? ' warn' : '')} onClick={() => go('duplicates')}><b>{dups}</b><span>Duplicates</span></button>
+// v0.26:         <button className="setup-tile" onClick={() => go('leads')}><b>{leadCount}</b><span>Leads</span></button>
+// v0.26:         <button className={'setup-tile' + (lastBackup ? '' : ' warn')} onClick={() => go('backup')}><b>{lastBackup ? ago(lastBackup) : 'never'}</b><span>Last backup</span></button>
+// v0.26:       </div>
+// v0.26:       <div className="setup-grid">
+// v0.26:         {([['reports', 'history', 'Reports'], ['export', 'export', 'Export'], ['backup', 'check', 'Backup'], ['settings', 'settings', 'Settings'], ['team', 'team', 'Team'], ['codes', 'qr', 'QR maker'], ['profile', 'pen', 'Profile'], ['help', 'note', 'Help']] as const).map(([to, ic, l]) => (
+// v0.26:           <button key={to} className="setup-q" onClick={() => go(to)}><span className="setup-q-ic"><Icon name={ic} /></span>{l}</button>
+// v0.26:         ))}
+// v0.26:       </div>
+// v0.26:       {/* v0.14: four open groups (Work, Safety, Tools, App), each an <h2> over a <div className="mgroup">.
+// v0.26:           v0.15: the same items in groups that fold; only Work, the one used most, starts open. */}
+// v0.26:       {section('Work', true,
+// v0.26:         <>
+// v0.26:           {item('review', 'inbox', 'Scans to review', 'Check scanned cards and save them as leads', toReview)}
+// v0.26:           {item('duplicates', 'dup', 'Duplicates', 'Merge or keep leads that look the same', dups)}
+// v0.26:           {item('team', 'team', 'Team and backup', 'Work together offline, back up and restore')}
+// v0.26:           {item('reports', 'history', 'Reports', 'Dashboard, charts and stats, with export')}
+// v0.26:         </>)}
+// v0.26:       {section('Safety', false,
+// v0.26:         <>
+// v0.26:           {item('backup', 'check', 'Backup and safety', 'Back up, restore, storage and what survives what')}
+// v0.26:           {/* v0.15: restore and reset are easy to find */}
+// v0.26:           {item('backup', 'history', 'Restore from a backup', 'Bring leads back from a backup file')}
+// v0.26:           {item('backup', 'trash', 'Reset and clear', 'Reset settings, clear data or backups, start fresh')}
+// v0.26:           {item('install', 'plus', 'Install app', 'Add BCS to your home screen')}
+// v0.26:         </>)}
+// v0.26:       {section('Tools', false,
+// v0.26:         <>
+// v0.26:           {item('export', 'export', 'Export', 'CSV, Excel and ZIP with card photos')}
+// v0.26:           {item('codes', 'qr', 'QR and barcode maker', 'Make a code for any text or contact')}
+// v0.26:           {item('cards', 'cards', 'Card gallery', 'Every card photo, named after its lead')}
+// v0.26:         </>)}
+// v0.26:       {section('App', false,
+// v0.26:         <>
+// v0.26:           <ThemeRow />
+// v0.26:           {item('settings', 'settings', 'Settings', 'Look, fields, lead IDs, AI models, duplicates')}
+// v0.26:           {item('profile', 'pen', 'Profile', 'Your name on every lead and card you add or change')}
+// v0.26:           {/* v0.19: help and demo sat here; v0.20 moved them to About and help below */}
+// v0.26:         </>)}
 
 // ---- v0.10 App.tsx, replaced in v0.11 by the structure above (kept for reference) ----
 // v0.10: import type { ReactElement } from 'react';

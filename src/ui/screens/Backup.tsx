@@ -143,8 +143,7 @@ export default function Backup() {
       </section>
 
       <section className="panel">
-        <h2>Install</h2>
-        <InstallCard full />
+        {/* v0.26: Install has its own place (Setup > App > Install app): <h2>Install</h2> <InstallCard full /> */}
       </section>
 
       {log.length > 0 && (
